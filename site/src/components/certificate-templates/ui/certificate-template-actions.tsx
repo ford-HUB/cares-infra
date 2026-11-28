@@ -1,7 +1,5 @@
 import {
   Archive,
-  Copy,
-  Download,
   MoreHorizontal,
   PenLine,
   Send,
@@ -25,7 +23,7 @@ interface CertificateTemplateActionsProps {
   onAction: (action: string, template: CertificateTemplate) => void
 }
 
-/** Template-changing entries need "Manage templates"; others get only the sample download. */
+/** Every entry needs "Manage templates"; without it (and no suspension) the menu is hidden. */
 export function CertificateTemplateActions({
   template,
   onAction,
@@ -33,6 +31,8 @@ export function CertificateTemplateActions({
   const canManage = usePermission(PORTAL_PERMISSION.CERTIFICATES_TEMPLATE_MANAGE)
   // Suspended entries stay visible, locked and red, with the reason on hover.
   const manageSuspension = useSuspension(PORTAL_PERMISSION.CERTIFICATES_TEMPLATE_MANAGE)
+
+  if (!canManage && !manageSuspension) return null
 
   return (
     <DropdownMenu>
@@ -47,35 +47,18 @@ export function CertificateTemplateActions({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
         {manageSuspension && (
-          <>
-            <LockedDropdownItem
-              suspension={manageSuspension}
-              icon={PenLine}
-              label="Customize design"
-            />
-            <LockedDropdownItem
-              suspension={manageSuspension}
-              icon={Copy}
-              label="Duplicate"
-            />
-          </>
+          <LockedDropdownItem
+            suspension={manageSuspension}
+            icon={PenLine}
+            label="Customize design"
+          />
         )}
         {canManage && (
-          <>
-            <DropdownMenuItem onSelect={() => onAction('customize', template)}>
-              <PenLine className="h-3.5 w-3.5" />
-              Customize design
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => onAction('duplicate', template)}>
-              <Copy className="h-3.5 w-3.5" />
-              Duplicate
-            </DropdownMenuItem>
-          </>
+          <DropdownMenuItem onSelect={() => onAction('customize', template)}>
+            <PenLine className="h-3.5 w-3.5" />
+            Customize design
+          </DropdownMenuItem>
         )}
-        <DropdownMenuItem onSelect={() => onAction('download', template)}>
-          <Download className="h-3.5 w-3.5" />
-          Download sample
-        </DropdownMenuItem>
         {manageSuspension && (
           <>
             <DropdownMenuSeparator />

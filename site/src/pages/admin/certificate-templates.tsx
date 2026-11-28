@@ -30,7 +30,6 @@ import type {
 
 const TEMPLATE_WRITE_ACTIONS = new Set([
   'customize',
-  'duplicate',
   'archive',
   'restore',
   'delete',
@@ -124,7 +123,7 @@ export function CertificateTemplatesPage() {
   const select = (template: CertificateTemplate) =>
     setSelectedId((current) => (current === template.id ? null : template.id))
 
-  /** Status edits reuse the full-template save; duplicate and download await endpoints. */
+  /** Status edits reuse the full-template save. */
   const applyStatus = async (
     template: CertificateTemplate,
     next: CertificateTemplateStatus,
@@ -185,9 +184,7 @@ export function CertificateTemplatesPage() {
     }
     if (action === 'deploy') {
       setDeployingId(template.id)
-      return
     }
-    toast(`${action} · ${template.name} — not wired yet`)
   }
 
   return (
