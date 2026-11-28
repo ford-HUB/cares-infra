@@ -1,3 +1,4 @@
+import type { CertificateOrientation } from '../types/certificate-template'
 import type { DeploymentStatus } from '../types/deployed-certificate'
 
 export const DEPLOYMENT_STATUS_FILTER_ALL = 'all' as const
@@ -72,3 +73,22 @@ export const DISTRIBUTION_BEHIND_THRESHOLD = 0.6
 
 export const DEPLOYMENT_SKELETON_CARDS = 6
 export const DEPLOYMENT_SKELETON_ROWS = 8
+
+/** US Letter in points, like the app's PDF; both are the sheet's 4:3. */
+export const CERTIFICATE_SHEET_PAGE_PT: Record<
+  CertificateOrientation,
+  [width: number, height: number]
+> = {
+  landscape: [792, 594],
+  portrait: [594, 792],
+}
+
+/** The full canvas caps the sheet at 56rem / 42rem inside its 1rem padding. */
+export const CERTIFICATE_SHEET_RENDER_WIDTH_PX: Record<CertificateOrientation, number> = {
+  landscape: 928,
+  portrait: 704,
+}
+
+/** About 200 dpi on the page; enough to print, small enough for a few hundred sheets. */
+export const CERTIFICATE_SHEET_PIXEL_RATIO = 2.5
+export const CERTIFICATE_SHEET_JPEG_QUALITY = 0.92

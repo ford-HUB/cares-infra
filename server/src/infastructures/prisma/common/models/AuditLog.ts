@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model AuditLog
- * One row per privileged action. Append-only: nothing updates or deletes a row, so
- * the trail stays reviewable. The actor's name, email, and role are denormalised at
- * write time so a later rename or role change cannot rewrite history.
+ * Append-only; actor details denormalised so renames can't rewrite history.
  */
 export type AuditLogModel = runtime.Types.Result.DefaultSelection<Prisma.$AuditLogPayload>
 
@@ -1028,52 +1026,46 @@ export type $AuditLogPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     audit_log_id: string
     /**
-     * Machine key, e.g. `access-control.permission.revoked` — stable across wording changes.
+     * e.g. `access-control.permission.revoked`; stable across wording changes.
      */
     action: string
-    /**
-     * The sentence the portal renders in the grid.
-     */
     description: string
     category: $Enums.AuditCategory
     severity: $Enums.AuditSeverity
     outcome: $Enums.AuditOutcome
     /**
-     * Null for background jobs, and for actors whose account was later deleted.
+     * Null for background jobs and deleted actors.
      */
     actor_user_id: string | null
     actor_name: string
     actor_email: string
     /**
-     * Null when the actor is the system rather than an account.
+     * Null when the actor is the system.
      */
     actor_role: $Enums.RoleType | null
     /**
-     * What the action was performed on — `user`, `event`, `certificate`, `system`, …
+     * e.g. `user`, `event`, `certificate`, `system`.
      */
     target_type: string
     target_label: string
     /**
-     * Null when the target is not a single record (a route, a role baseline, a service).
+     * Null when not a single record.
      */
     target_id: string | null
     ip_address: string
     user_agent: string | null
     source: $Enums.AuditSource
     /**
-     * Correlates every entry written by one request.
+     * Correlates one request's entries.
      */
     request_id: string | null
-    /**
-     * Operator-supplied justification, when the action asks for one.
-     */
     reason: string | null
     /**
-     * Field-level before/after pairs: `[{ field, before, after }]`.
+     * `[{ field, before, after }]`.
      */
     changes: runtime.JsonValue
     /**
-     * Free-form context — counts, service scores, template names.
+     * Free-form context.
      */
     metadata: runtime.JsonValue
     createdAt: Date

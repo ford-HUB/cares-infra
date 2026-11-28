@@ -193,6 +193,7 @@ interface CertificateRecipientApi {
   hours_rendered: number
   issued_at: string
   claimed_at: string | null
+  fill: CertificateRecipient['fill']
 }
 
 export async function listCertificateRecipients(
@@ -212,6 +213,7 @@ export async function listCertificateRecipients(
       hoursRendered: row.hours_rendered,
       issuedAt: row.issued_at,
       claimedAt: row.claimed_at,
+      fill: row.fill,
     }))
   } catch (error) {
     throw new Error(parseApiError(error), { cause: error })

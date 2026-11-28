@@ -14,12 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model OAuthIdentity
- * A social identity that may sign in as `user`. One row per provider account, so a
- * donor can attach both Google and Facebook to the same CARES user.
- * 
- * Unlike `GmailConnection` — which stores mailbox tokens and grants no access on its
- * own — a row here *is* an authentication factor, so no provider token is kept: the
- * token is verified with the provider at sign-in and then discarded.
+ * An authentication factor (unlike `GmailConnection`); provider tokens are never stored.
  */
 export type OAuthIdentityModel = runtime.Types.Result.DefaultSelection<Prisma.$OAuthIdentityPayload>
 
@@ -576,12 +571,11 @@ export type $OAuthIdentityPayload<ExtArgs extends runtime.Types.Extensions.Inter
     oauth_identity_id: string
     provider: $Enums.AuthProvider
     /**
-     * The provider's immutable subject id (`sub` for Google, `id` for Facebook). The
-     * email is not the key — providers let people change it.
+     * `sub` for Google, `id` for Facebook; not the email, which can change.
      */
     provider_user_id: string
     /**
-     * Whatever the provider last reported, kept for support lookups only.
+     * Support lookups only.
      */
     email: string | null
     user_id: string

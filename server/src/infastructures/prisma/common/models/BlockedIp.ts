@@ -562,7 +562,7 @@ export type $BlockedIpPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     ip_address: string
     reason: string | null
     /**
-     * The account the block originated from — null for a manually entered address.
+     * Null for a manually entered address.
      */
     user_id: string | null
     blocked_by_user_id: string

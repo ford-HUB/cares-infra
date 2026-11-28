@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model MonthlyReportTrailEntry
- * Append-only history of the submission: who submitted, who decided, and the note
- * that came with it. This is the report's own record, kept beside the entry rather
- * than in the global audit log because the coordinator reads it too.
+ * Append-only; separate from the audit log because the coordinator reads it.
  */
 export type MonthlyReportTrailEntryModel = runtime.Types.Result.DefaultSelection<Prisma.$MonthlyReportTrailEntryPayload>
 
@@ -535,7 +533,7 @@ export type $MonthlyReportTrailEntryPayload<ExtArgs extends runtime.Types.Extens
     monthly_report_id: string
     action: $Enums.MonthlyReportTrailAction
     /**
-     * Snapshot of the actor's name, so a rename cannot rewrite the trail.
+     * Snapshot, so renames can't rewrite the trail.
      */
     actor_name: string
     note: string | null

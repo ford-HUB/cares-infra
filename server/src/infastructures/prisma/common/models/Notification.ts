@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model Notification
- * One row per recipient. A notice addressed to a role is fanned out to every account
- * holding that role at publish time, so read and dismissed state are per person and
- * a later hire does not inherit a backlog.
+ * One row per recipient, fanned out at publish time.
  */
 export type NotificationModel = runtime.Types.Result.DefaultSelection<Prisma.$NotificationPayload>
 
@@ -750,17 +748,15 @@ export type $NotificationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     category: $Enums.NotificationCategory
     tone: $Enums.NotificationTone
     /**
-     * Portal path the row opens — the screen the notice is about.
+     * Portal path to open.
      */
     href: string | null
     /**
-     * Set by schedulers so a repeated sweep cannot notify the same thing twice.
+     * Stops repeated sweeps from double-notifying.
      */
     dedupe_key: string | null
     /**
-     * Which side of a mobile account the row belongs to (a donor who also
-     * volunteers sees donation news only on the Donor side). Null means the row
-     * is about the account itself and shows on every side — and on the portal.
+     * Mobile side the row belongs to; null = account-wide (every side and the portal).
      */
     audience_role: $Enums.RoleType | null
     read_at: Date | null

@@ -1274,7 +1274,7 @@ export type $UserSchoolInfoPayload<ExtArgs extends runtime.Types.Extensions.Inte
     createdAt: Date
     updatedAt: Date
     /**
-     * Scan of the school ID presented at registration; absent for ID-less roles.
+     * Absent for ID-less roles.
      */
     school_id_url: string | null
   }, ExtArgs["result"]["userSchoolInfo"]>

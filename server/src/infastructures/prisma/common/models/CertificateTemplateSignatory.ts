@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model CertificateTemplateSignatory
- * One printed signature line. The coordinator account is the source of truth for the
- * signature image, so the line stores the account rather than typed text; the printed
- * strings are snapshotted beside it so a later rename or transfer cannot silently
- * reword a template certificates were already issued from.
+ * Stores the account (source of the signature image); printed strings are snapshotted.
  */
 export type CertificateTemplateSignatoryModel = runtime.Types.Result.DefaultSelection<Prisma.$CertificateTemplateSignatoryPayload>
 
@@ -866,14 +863,11 @@ export type $CertificateTemplateSignatoryPayload<ExtArgs extends runtime.Types.E
     title: string
     department: string
     /**
-     * The placeholder the print job swaps for the coordinator's stored signature image
-     * (`User.signature_url`). The customizer never shows it — a director picks an
-     * account, not a token — but it is held per line rather than assumed globally so a
-     * line can print without a signature later without a migration.
+     * Replaced by `User.signature_url` at print time; per line so a line can drop its signature without a migration.
      */
     signature_token: string
     /**
-     * Left-to-right order of the lines on the sheet.
+     * Left-to-right order.
      */
     position: number
     createdAt: Date

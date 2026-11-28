@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model PaymentMethodSetting
- * One donor-facing payment channel. A channel the director has not enabled is not
- * offered in the app and is refused by the checkout endpoint, so hiding it in the
- * portal and blocking it on the server are one decision.
+ * Disabled channels are hidden in the app and refused at checkout.
  */
 export type PaymentMethodSettingModel = runtime.Types.Result.DefaultSelection<Prisma.$PaymentMethodSettingPayload>
 
@@ -1346,73 +1344,60 @@ export type $PaymentMethodSettingPayload<ExtArgs extends runtime.Types.Extension
     method: $Enums.DonationPaymentMethod
     enabled: boolean
     /**
-     * Overrides the channel's built-in name in the app; blank keeps the default.
+     * Blank keeps the default.
      */
     display_name: string | null
-    /**
-     * One line under the name on the donor's method step.
-     */
     instructions: string | null
     /**
-     * The account the settlement lands in, as the director reads it off Xendit — the
-     * GCash number or bank account. Reference only: Xendit routes to the account
-     * behind the secret key, not to whatever is typed here.
+     * Reference only: Xendit routes to the secret key's account, not this.
      */
     account_name: string | null
     account_number: string | null
     /**
-     * Xendit channel codes this method opens (CARD / BANK_TRANSFER); empty uses the
-     * module's defaults.
+     * CARD / BANK_TRANSFER; empty uses module defaults.
      */
     channel_codes: string[]
     /**
-     * Whole pesos. 0 falls back to the module-wide donation limits.
+     * Whole pesos; 0 uses module-wide limits.
      */
     min_amount: number
     max_amount: number
     sort_order: number
     /**
-     * Set by the activation check that runs when the director switches this on.
+     * Set by the activation check.
      */
     verification: $Enums.PaymentMethodVerification
     verified_at: Date | null
     /**
-     * What the gateway said — the sentence the portal shows under the badge.
+     * Shown under the badge.
      */
     verification_message: string | null
     /**
-     * Channel codes Xendit reported activated at the last check, for the record.
+     * For the record.
      */
     verified_channel_codes: string[]
-    /**
-     * When the callback URLs for this channel were last registered with Xendit.
-     */
     callbacks_registered_at: Date | null
     /**
-     * --- ownership proof: is the recorded account really reachable by CARES ---
+     * Ownership proof fields.
      */
     account_proof: $Enums.PaymentAccountProof
     /**
-     * Whole pesos sent, and the number the director has to report back. Cleared once
-     * the account is verified so a later reader cannot simply look up the answer.
+     * Whole pesos the director must report; cleared once verified.
      */
     account_proof_amount: number | null
     /**
-     * Our reference on the payout, and Xendit's id for it.
+     * Ours and Xendit's payout ids.
      */
     account_proof_reference: string | null
     account_proof_id: string | null
     account_proof_sent_at: Date | null
     /**
-     * Wrong answers so far; the proof locks after `ACCOUNT_PROOF_MAX_ATTEMPTS`.
+     * Locks after `ACCOUNT_PROOF_MAX_ATTEMPTS`.
      */
     account_proof_attempts: number
-    /**
-     * What the gateway or the check last said, for the portal to show.
-     */
     account_proof_message: string | null
     /**
-     * The account this proof covered, so editing the number invalidates the proof.
+     * Editing the number invalidates the proof.
      */
     account_proof_target: string | null
     account_verified_at: Date | null

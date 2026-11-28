@@ -621,7 +621,7 @@ export type $ConversationParticipantPayload<ExtArgs extends runtime.Types.Extens
     conversation_id: string
     user_id: string
     /**
-     * Everything sent after this timestamp counts as unread for this participant.
+     * Later messages count as unread.
      */
     last_read_at: Date | null
     createdAt: Date

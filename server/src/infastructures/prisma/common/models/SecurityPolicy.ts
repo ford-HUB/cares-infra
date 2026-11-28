@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model SecurityPolicy
- * Portal-wide security settings, held as exactly one row: `singleton` is pinned to
- * true and unique, so an upsert can never create a second policy. Every field has a
- * default here that matches the fallback the server applies when the row is missing.
+ * Single row (`singleton` unique). Defaults must match the server's fallback.
  */
 export type SecurityPolicyModel = runtime.Types.Result.DefaultSelection<Prisma.$SecurityPolicyPayload>
 
@@ -875,34 +873,31 @@ export type $SecurityPolicyPayload<ExtArgs extends runtime.Types.Extensions.Inte
     password_require_symbol: boolean
     lockout_enabled: boolean
     lockout_max_attempts: number
-    /**
-     * How far back failed attempts are counted, in minutes.
-     */
     lockout_window_minutes: number
     /**
-     * Minutes a lock is held. 0 means it stays until an administrator lifts it.
+     * 0 = until an admin lifts it.
      */
     lockout_duration_minutes: number
     /**
-     * Minutes of inactivity before a session is refused. 0 disables the check.
+     * 0 disables.
      */
     session_idle_timeout_minutes: number
     /**
-     * Hours a session may live regardless of activity. 0 leaves it to the token's own expiry.
+     * 0 defers to token expiry.
      */
     session_max_duration_hours: number
     /**
-     * Devices one account may hold at once. 0 means unlimited.
+     * 0 = unlimited.
      */
     max_concurrent_sessions: number
     login_hours_enabled: boolean
     /**
-     * Minutes past midnight, server time. A start after the end wraps over midnight.
+     * Minutes past midnight, server time; start after end wraps midnight.
      */
     login_hours_start_minute: number
     login_hours_end_minute: number
     /**
-     * Addresses allowed to sign in. Empty means no allowlist — see BlockedIp for the denylist.
+     * Empty = no allowlist; see BlockedIp for the denylist.
      */
     ip_allowlist: string[]
     updated_by_user_id: string | null

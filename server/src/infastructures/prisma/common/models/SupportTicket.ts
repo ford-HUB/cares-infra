@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model SupportTicket
- * A reported problem or request. `reference_number` is the tracking number shown to
- * the requester — sequential and never reused, which is why it is a DB sequence
- * rather than a count of rows.
+ * `reference_number` is a DB sequence: sequential and never reused.
  */
 export type SupportTicketModel = runtime.Types.Result.DefaultSelection<Prisma.$SupportTicketPayload>
 
@@ -1090,8 +1088,7 @@ export type $SupportTicketPayload<ExtArgs extends runtime.Types.Extensions.Inter
     priority: $Enums.SupportTicketPriority
     requester_id: string
     /**
-     * Null while the ticket is unassigned; cleared rather than deleted if the staff
-     * account goes away, so the ticket itself survives.
+     * Nulled, not deleted, when the staff account goes.
      */
     assignee_id: string | null
     source: $Enums.LoginSource

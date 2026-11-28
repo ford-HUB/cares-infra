@@ -696,11 +696,11 @@ export type $SupportTicketReplyPayload<ExtArgs extends runtime.Types.Extensions.
     support_ticket_reply_id: string
     support_ticket_id: string
     /**
-     * Null once the author's account is removed; the thread keeps the message.
+     * Null once the author is removed.
      */
     author_id: string | null
     /**
-     * Snapshot of the name shown in the thread, so a deleted author still reads right.
+     * Snapshot, so deleted authors still read right.
      */
     author_name: string
     author_type: $Enums.SupportTicketAuthorType

@@ -384,7 +384,8 @@ export const AnnouncementAudience = {
   VOLUNTEERS: 'VOLUNTEERS',
   BENEFICIARIES: 'BENEFICIARIES',
   DONORS: 'DONORS',
-  COORDINATORS: 'COORDINATORS'
+  COORDINATORS: 'COORDINATORS',
+  DIRECTORS: 'DIRECTORS'
 } as const
 
 export type AnnouncementAudience = (typeof AnnouncementAudience)[keyof typeof AnnouncementAudience]

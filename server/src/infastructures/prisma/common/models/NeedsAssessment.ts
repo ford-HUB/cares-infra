@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model NeedsAssessment
- * A beneficiary's Needs Assessment Survey — one per account, overwritten when
- * they update it. Answers are stored as the codes the residential-needs
- * clustering works on (`food`, `money`, …), not the app's display labels.
+ * One per account, overwritten on update. Stores clustering codes (`food`, `money`, …), not display labels.
  */
 export type NeedsAssessmentModel = runtime.Types.Result.DefaultSelection<Prisma.$NeedsAssessmentPayload>
 
@@ -737,30 +735,30 @@ export type $NeedsAssessmentPayload<ExtArgs extends runtime.Types.Extensions.Int
     needs_assessment_id: string
     user_id: string
     /**
-     * Q1 — what the household needs help with (`food`, `healthcare`, … `other`).
+     * Q1 needs (`food`, `healthcare`, … `other`).
      */
     needs: string[]
     other_need: string | null
     /**
-     * Q2 — 1 (not serious) to 5 (very serious).
+     * Q2: 1 (not serious) to 5 (very serious).
      */
     seriousness: number
     /**
-     * Q3 — what makes the need hard to meet (`money`, … `other`, `none`).
+     * Q3 barriers (`money`, … `other`, `none`).
      */
     barriers: string[]
     other_barrier: string | null
     /**
-     * Q4 — the problem most commonly seen in the community.
+     * Q4.
      */
     community_problem: string
     other_community_problem: string | null
     /**
-     * Q5 — anything else the household wants CARES to know.
+     * Q5.
      */
     concern: string | null
     /**
-     * When the answers were last submitted — the first take or the latest update.
+     * First take or latest update.
      */
     submitted_at: Date
     createdAt: Date

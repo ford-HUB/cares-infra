@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model EvaluationForm
- * The post-event questionnaire the director builds in the portal. One form serves
- * every completed event; the volunteer app only ever sees it once PUBLISHED. The
- * questions are stored as the JSON the builder edits (see the evaluation validators
- * for the shape) so adding a question type never needs a migration.
+ * Only PUBLISHED forms reach the app. Questions are builder JSON (see the evaluation validators), so new types need no migration.
  */
 export type EvaluationFormModel = runtime.Types.Result.DefaultSelection<Prisma.$EvaluationFormPayload>
 
@@ -687,8 +684,7 @@ export type $EvaluationFormPayload<ExtArgs extends runtime.Types.Extensions.Inte
     createdAt: Date
     updatedAt: Date
     /**
-     * The one questionnaire served for an event that has none assigned. At most one
-     * row holds it; assigning it elsewhere moves it rather than adding a second.
+     * Fallback for unassigned events; at most one row.
      */
     is_default: boolean
   }, ExtArgs["result"]["evaluationForm"]>

@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model MonthlyReportFolder
- * A named tray the director builds on top of the automatic filing — an accreditation
- * packet, a set pulled for a board meeting. College folders are *not* rows: they are
- * derived from each report's `department`, so every approved report has a home before
- * anyone files it anywhere, and deleting a folder only drops it back to its college.
+ * Custom director tray. College folders aren't rows: they derive from `department`.
  */
 export type MonthlyReportFolderModel = runtime.Types.Result.DefaultSelection<Prisma.$MonthlyReportFolderPayload>
 
@@ -649,7 +646,7 @@ export type $MonthlyReportFolderPayload<ExtArgs extends runtime.Types.Extensions
     monthly_report_folder_id: string
     name: string
     /**
-     * Null once the creating account is removed; the folder keeps the name below.
+     * Null once the account is removed.
      */
     created_by_user_id: string | null
     created_by_name: string

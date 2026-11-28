@@ -28,14 +28,17 @@ interface MaintenanceStoreState {
   error: string | null
   busyId: string | null
   fetchAll: (options?: { silent?: boolean }) => Promise<void>
+  /** Resolves `true` once the server accepted it. */
   applyMode: (
     surfaces: MaintenanceSurface[],
     patch?: Partial<Pick<MaintenanceMode, 'message' | 'allowAdmins' | 'estimatedEndAt'>>,
-  ) => Promise<void>
-  saveWindow: (id: string | null, draft: MaintenanceWindowDraft) => Promise<void>
+  ) => Promise<boolean>
+  /** Resolves `true` once the server accepted it. */
+  saveWindow: (id: string | null, draft: MaintenanceWindowDraft) => Promise<boolean>
   cancelWindow: (window: MaintenanceWindow) => Promise<void>
   toggleWindowRunning: (window: MaintenanceWindow, running: boolean) => Promise<void>
-  saveNotice: (id: string | null, draft: AnnouncementDraft) => Promise<void>
+  /** Resolves `true` once the server accepted it. */
+  saveNotice: (id: string | null, draft: AnnouncementDraft) => Promise<boolean>
   setNoticeState: (
     notice: Announcement,
     state: Extract<AnnouncementState, 'published' | 'expired'>,
@@ -54,17 +57,19 @@ async function control(
   id: string,
   action: () => Promise<Partial<MaintenanceStoreState>>,
   done: string,
-) {
+): Promise<boolean> {
   set({ busyId: id })
   try {
     set(await action())
     toast.success(done)
+    return true
   } catch (error) {
     toast.error(
       error instanceof Error && error.message
         ? error.message
         : 'The control plane did not accept that change.',
     )
+    return false
   } finally {
     set({ busyId: null })
   }
@@ -92,7 +97,7 @@ export const useMaintenanceStore = create<MaintenanceStoreState>((set, get) => (
   },
 
   applyMode: async (surfaces, patch) => {
-    await control(
+    return control(
       set,
       'mode',
       async () => ({ mode: await setMaintenanceMode(surfaces, patch) }),
@@ -103,7 +108,7 @@ export const useMaintenanceStore = create<MaintenanceStoreState>((set, get) => (
   },
 
   saveWindow: async (id, draft) => {
-    await control(
+    return control(
       set,
       id ?? 'new-window',
       async () => ({ windows: await saveMaintenanceWindow(id, draft) }),
@@ -132,7 +137,7 @@ export const useMaintenanceStore = create<MaintenanceStoreState>((set, get) => (
   },
 
   saveNotice: async (id, draft) => {
-    await control(
+    return control(
       set,
       id ?? 'new-announcement',
       async () => ({

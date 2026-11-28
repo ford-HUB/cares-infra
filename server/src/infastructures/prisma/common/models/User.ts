@@ -12258,17 +12258,15 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     address_city: string | null
     address_province: string | null
     /**
-     * Beneficiaries only — how many people the assistance has to cover.
+     * Beneficiaries only.
      */
     household_size: number | null
     /**
-     * Partner-barangay volunteers only — the partner barangay they signed up
-     * through (one of PARTNER_BARANGAYS in the auth module).
+     * Partner-barangay volunteers only; one of PARTNER_BARANGAYS.
      */
     partner_barangay: string | null
     /**
-     * Beneficiaries only: REGULAR signed up without an ID; STUDENT verified a UC
-     * school ID with a face match, which also opens their Volunteer side.
+     * Beneficiaries only. STUDENT passed the school-ID + face check, which also opens their Volunteer side.
      */
     beneficiary_type: $Enums.BeneficiaryType | null
   }, ExtArgs["result"]["user"]>

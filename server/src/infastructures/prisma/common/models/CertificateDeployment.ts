@@ -14,12 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model CertificateDeployment
- * One template deployed to one event — what the live certificates page lists. The
- * design, the signature lines and the event's own details are all frozen into the row
- * at deploy time: the template it came from stays editable, and a certificate already
- * promised to a volunteer must not silently change wording when a director tidies the
- * template up afterwards. The template is still referenced, because the frozen design
- * points at that template's stored artwork.
+ * Design, signatures and event details are frozen at deploy time; the template link remains for its artwork.
  */
 export type CertificateDeploymentModel = runtime.Types.Result.DefaultSelection<Prisma.$CertificateDeploymentPayload>
 
@@ -1609,43 +1604,42 @@ export type $CertificateDeploymentPayload<ExtArgs extends runtime.Types.Extensio
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     certificate_deployment_id: string
     /**
-     * Human reference for the deployment itself, e.g. `DC-2026-014`.
+     * e.g. `DC-2026-014`.
      */
     reference: string
     certificate_template_id: string
     /**
-     * Snapshot of the template's name, category and shape as deployed.
+     * Snapshot as deployed.
      */
     template_name: string
     category: $Enums.CertificateTemplateCategory
     orientation: $Enums.CertificateOrientation
     /**
-     * The frozen sheet: the same shape as `CertificateTemplate.design`, plus the
-     * signature lines as they read on the day.
+     * `CertificateTemplate.design` shape plus the day's signature lines.
      */
     design: runtime.JsonValue
     event_id: number
     /**
-     * Snapshot of the event, so the list reads correctly even if the event is renamed.
+     * Snapshot, so renames don't change the list.
      */
     event_name: string
     event_venue: string
     event_date: Date
     status: $Enums.CertificateDeploymentStatus
     /**
-     * Participants the deployment covers — the denominator for everything below.
+     * Denominator for the counts below.
      */
     participants: number
     /**
-     * Certificates generated and released to a participant.
+     * Generated and released.
      */
     distributed: number
     /**
-     * Of those, how many the recipient actually opened.
+     * Opened by the recipient.
      */
     claimed: number
     /**
-     * Null once the deploying account is removed; the row keeps the name.
+     * Null once the account is removed.
      */
     deployed_by_user_id: string | null
     deployed_by_name: string

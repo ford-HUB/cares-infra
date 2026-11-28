@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model EvaluationAssignment
- * Which questionnaire one event asks its participants. An event has at most one,
- * a questionnaire can serve many, and an event without a row falls back to the
- * questionnaire flagged `is_default` — so feedback never goes dark on an event
- * the director has not got to yet.
+ * At most one per event; unassigned events use the `is_default` form.
  */
 export type EvaluationAssignmentModel = runtime.Types.Result.DefaultSelection<Prisma.$EvaluationAssignmentPayload>
 
@@ -795,7 +792,7 @@ export type $EvaluationAssignmentPayload<ExtArgs extends runtime.Types.Extension
     form_id: string
     event_id: number
     /**
-     * The director who assigned it; kept null when the account is later removed.
+     * Null once the account is removed.
      */
     assigned_by_id: string | null
     createdAt: Date

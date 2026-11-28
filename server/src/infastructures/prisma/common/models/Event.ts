@@ -2731,7 +2731,7 @@ export type $EventPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     createdAt: Date
     updatedAt: Date
     /**
-     * Pin the operator dropped inside the geofence — the exact meeting spot.
+     * Meeting spot inside the geofence.
      */
     marker_lat: number | null
     marker_lng: number | null

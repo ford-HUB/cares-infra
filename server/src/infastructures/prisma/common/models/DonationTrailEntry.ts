@@ -14,8 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model DonationTrailEntry
- * Every status move on a donation, with who made it — the audit trail the portal
- * shows and the proof that the donor was notified.
+ * Also proves the donor was notified.
  */
 export type DonationTrailEntryModel = runtime.Types.Result.DefaultSelection<Prisma.$DonationTrailEntryPayload>
 
@@ -735,11 +734,11 @@ export type $DonationTrailEntryPayload<ExtArgs extends runtime.Types.Extensions.
     note: string | null
     actor_id: string | null
     /**
-     * `System` for the donor-side submission, otherwise the portal account's name.
+     * `System` for donor-side submissions.
      */
     actor_label: string
     /**
-     * Donor address the status notice went to; null when nothing was sent.
+     * Null when nothing was sent.
      */
     notified_email: string | null
     createdAt: Date

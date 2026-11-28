@@ -792,28 +792,23 @@ export type $AccountPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     account_id: string
     email: string
     /**
-     * Null for an account that only ever signs in through a social provider — see
-     * `OAuthIdentity`. Password sign-in is refused outright when this is null.
+     * Null for social-only accounts (`OAuthIdentity`); password sign-in is refused.
      */
     password: string | null
     /**
-     * Set when an administrator provisioned this account with temporary credentials.
-     * Sign-in is refused once it passes; null means the password does not expire, which
-     * is what a self-registered account and a completed hand-over both look like.
+     * Temporary-credential expiry; null means it doesn't expire.
      */
     credential_expires_at: Date | null
     /**
-     * The administrator who issued the credential in force — null for self-registration.
+     * Null for self-registration.
      */
     provisioned_by_user_id: string | null
     /**
-     * When the owner proved the address — the sign-up OTP, a provider that vouches for
-     * it, or an administrator mailing the credential to it. Mobile password sign-in is
-     * refused while this is null.
+     * Via OTP, a provider, or a mailed credential. Mobile password sign-in is refused while null.
      */
     email_verified_at: Date | null
     /**
-     * Portal signatory image (directors/coordinators); printed onto certificates.
+     * Printed onto certificates.
      */
     signature_url: string | null
     is_restricted: boolean

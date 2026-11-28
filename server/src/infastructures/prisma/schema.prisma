@@ -1429,6 +1429,7 @@ enum AnnouncementAudience {
   BENEFICIARIES
   DONORS
   COORDINATORS
+  DIRECTORS
 }
 
 enum AnnouncementChannel {

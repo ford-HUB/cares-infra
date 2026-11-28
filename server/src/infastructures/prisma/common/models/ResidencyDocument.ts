@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model ResidencyDocument
- * Proof of residency (barangay certificate, clearance) a mobile user uploaded
- * to change their address. The address itself is read off the file by OCR
- * and written to `User.current_address`; the file stays on record here.
+ * Proof of residency; OCR sets `User.current_address` from it.
  */
 export type ResidencyDocumentModel = runtime.Types.Result.DefaultSelection<Prisma.$ResidencyDocumentPayload>
 
@@ -644,7 +642,7 @@ export type $ResidencyDocumentPayload<ExtArgs extends runtime.Types.Extensions.I
     mime_type: string
     size_bytes: number
     /**
-     * What OCR read off the document — the address it set at the time.
+     * The address OCR read at upload.
      */
     extracted_address: string
     createdAt: Date

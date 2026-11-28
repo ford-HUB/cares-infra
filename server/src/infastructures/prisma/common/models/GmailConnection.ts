@@ -14,8 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model GmailConnection
- * One linked Google mailbox per portal user. Tokens are issued by Google OAuth and
- * refreshed server-side; disconnecting deletes the row so nothing stale is kept.
+ * Deleted on disconnect.
  */
 export type GmailConnectionModel = runtime.Types.Result.DefaultSelection<Prisma.$GmailConnectionPayload>
 
@@ -598,12 +597,12 @@ export type $GmailConnectionPayload<ExtArgs extends runtime.Types.Extensions.Int
     google_sub: string
     email: string
     /**
-     * Granted scopes, space separated, exactly as Google returned them.
+     * Space separated, as Google returned them.
      */
     scope: string
     access_token: string
     /**
-     * Google only returns this on the first consent, so it is never overwritten with null.
+     * Only returned on first consent, so never overwritten with null.
      */
     refresh_token: string
     access_expires_at: Date

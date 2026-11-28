@@ -14,11 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model IssuedCertificate
- * One certificate the issuing sweep generated for one participant of one deployment.
- * The sheet is frozen here in full — the deployment's design with every placeholder
- * filled and each signature line pointing at the image it printed — so what the
- * volunteer holds never changes if the event, the template or a coordinator's
- * profile is edited afterwards.
+ * Fully frozen (placeholders filled, signature images pinned), so later edits never change it.
  */
 export type IssuedCertificateModel = runtime.Types.Result.DefaultSelection<Prisma.$IssuedCertificatePayload>
 
@@ -1371,14 +1367,14 @@ export type $IssuedCertificatePayload<ExtArgs extends runtime.Types.Extensions.I
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     issued_certificate_id: string
     /**
-     * Printed on the sheet, e.g. `CERT-2026-000123`.
+     * e.g. `CERT-2026-000123`.
      */
     certificate_number: string
     certificate_deployment_id: string
     event_id: number
     user_id: string
     /**
-     * What the placeholders were filled with, as they read on the day of issue.
+     * Placeholder values as of issue.
      */
     recipient_name: string
     event_name: string
@@ -1389,13 +1385,12 @@ export type $IssuedCertificatePayload<ExtArgs extends runtime.Types.Extensions.I
     category: $Enums.CertificateTemplateCategory
     orientation: $Enums.CertificateOrientation
     /**
-     * The deployment's frozen design plus, per signature line, the S3 key of the
-     * coordinator's signature image at issue time (`StoredIssuedDesign`).
+     * Plus each line's signature S3 key at issue time (`StoredIssuedDesign`).
      */
     design: runtime.JsonValue
     issued_at: Date
     /**
-     * When the recipient first opened it in the app; null until then.
+     * First open in the app.
      */
     claimed_at: Date | null
     createdAt: Date

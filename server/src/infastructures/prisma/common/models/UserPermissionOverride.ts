@@ -14,8 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model UserPermissionOverride
- * A per-user departure from the role baseline. Only rows that actually differ from
- * the role default are stored, so an untouched user has none.
+ * Only rows that differ from the role baseline are stored.
  */
 export type UserPermissionOverrideModel = runtime.Types.Result.DefaultSelection<Prisma.$UserPermissionOverridePayload>
 

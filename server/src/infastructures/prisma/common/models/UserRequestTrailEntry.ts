@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model UserRequestTrailEntry
- * One line on a request's history — filed, accepted, removed, restored.
+ * 
  */
 export type UserRequestTrailEntryModel = runtime.Types.Result.DefaultSelection<Prisma.$UserRequestTrailEntryPayload>
 
@@ -496,7 +496,7 @@ export type $UserRequestTrailEntryPayload<ExtArgs extends runtime.Types.Extensio
     user_request_id: string
     label: string
     /**
-     * Who caused it — the requester for the filing, a portal account after that.
+     * The requester for the filing, a portal account after.
      */
     actor_name: string
     createdAt: Date

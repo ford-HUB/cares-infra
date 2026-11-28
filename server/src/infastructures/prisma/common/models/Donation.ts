@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model Donation
- * The donation ledger the portal's Donation Tracking works and the donor app's
- * Activity tab reads. A money row is opened by the gateway callback once a
- * checkout is paid; a goods row is opened when the donor pledges. Only CONFIRMED
- * rows count towards the donor board.
+ * Money rows open on the paid callback, goods rows on pledge. Only CONFIRMED counts for the donor board.
  */
 export type DonationModel = runtime.Types.Result.DefaultSelection<Prisma.$DonationPayload>
 
@@ -1407,7 +1404,7 @@ export type $DonationPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     donation_id: string
     /**
-     * Human tracking number — `DN-0007` is sequence 7.
+     * `DN-0007` is sequence 7.
      */
     sequence: number
     user_id: string
@@ -1415,26 +1412,25 @@ export type $DonationPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     kind: $Enums.DonationKind
     status: $Enums.DonationStatus
     /**
-     * Whole pesos: what was paid for money; the credited value of the goods
-     * (goods-type value × quantity, snapshotted at pledge time) for goods.
+     * Whole pesos: paid amount, or goods value × quantity snapshotted at pledge.
      */
     amount: number
     payment_id: string | null
     /**
-     * Goods only — the `goods_types` id on the event (`food`, `clothing`, …) or `other`.
+     * Goods only; an event `goods_types` id or `other`.
      */
     goods_type: string | null
     /**
-     * Goods only — what the donor said they are giving.
+     * Goods only.
      */
     goods_item: string | null
     goods_quantity: number | null
     /**
-     * Goods only — the number CARES can reach the donor on about the drop-off.
+     * Goods only.
      */
     donor_contact: string | null
     /**
-     * Goods only — the day the donor plans to hand the goods in at the CARES office.
+     * Goods only; planned office drop-off day.
      */
     delivery_date: Date | null
     confirmed_at: Date | null
