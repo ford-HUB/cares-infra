@@ -21,7 +21,12 @@ type ApiEnvelope<T> = { ok: true; message?: string; data: T }
 const ANNOUNCEMENTS_PATH = '/api/v1/announcements'
 
 type ApiAnnouncementTone = 'INFO' | 'WARNING' | 'CRITICAL'
-type ApiAnnouncementAudience = 'VOLUNTEERS' | 'BENEFICIARIES' | 'DONORS' | 'COORDINATORS'
+type ApiAnnouncementAudience =
+  | 'VOLUNTEERS'
+  | 'BENEFICIARIES'
+  | 'DONORS'
+  | 'COORDINATORS'
+  | 'DIRECTORS'
 type ApiAnnouncementChannel = 'PORTAL' | 'MOBILE' | 'EMAIL'
 type ApiAnnouncementState = 'DRAFT' | 'SCHEDULED' | 'PUBLISHED' | 'EXPIRED'
 

@@ -21,6 +21,7 @@ import type {
   CertificateDesign,
   CertificateElementId,
 } from '../../../types/certificate-template'
+import type { CertificateFillValues } from '../../../types/deployed-certificate'
 import { CertificateSealMark } from './certificate-seal-mark'
 
 interface CertificateElementProps {
@@ -28,10 +29,17 @@ interface CertificateElementProps {
   design: CertificateDesign
   /** Used as the award name when the design has no wording. */
   title: string
+  /** A recipient's values; without them tokens show their samples. */
+  fill?: CertificateFillValues
 }
 
 /** Sized in `cqw` so the layout scales with the sheet; shared by preview and editor. */
-export function CertificateElement({ id, design, title }: CertificateElementProps) {
+export function CertificateElement({
+  id,
+  design,
+  title,
+  fill,
+}: CertificateElementProps) {
   const accent = CERTIFICATE_ACCENT_STYLES[design.accent]
   const preset = CERTIFICATE_FRAME_PRESETS[design.frame]
   // Inline face/size/weight override the frame's utility classes.
@@ -66,7 +74,7 @@ export function CertificateElement({ id, design, title }: CertificateElementProp
         )}
         style={font}
       >
-        {renderCertificateTokens(certificateTitle(design, title))}
+        {renderCertificateTokens(certificateTitle(design, title), fill)}
       </p>
     )
   }
@@ -77,7 +85,7 @@ export function CertificateElement({ id, design, title }: CertificateElementProp
         className={cn('leading-relaxed text-gray-600', preset.body)}
         style={font}
       >
-        {renderCertificateTokens(design.body)}
+        {renderCertificateTokens(design.body, fill)}
       </p>
     )
   }

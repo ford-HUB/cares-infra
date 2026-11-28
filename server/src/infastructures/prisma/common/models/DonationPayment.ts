@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model DonationPayment
- * One money-donation checkout a donor started from the app. A row is created
- * before the gateway is called so the client's idempotency key can dedupe a
- * retried tap, and the gateway reference on it is what every Xendit callback
- * carries back.
+ * Created before the gateway call so the idempotency key dedupes retries; callbacks carry `gateway_reference`.
  */
 export type DonationPaymentModel = runtime.Types.Result.DefaultSelection<Prisma.$DonationPaymentPayload>
 
@@ -1451,7 +1448,7 @@ export type $DonationPaymentPayload<ExtArgs extends runtime.Types.Extensions.Int
     user: Prisma.$UserPayload<ExtArgs>
     event: Prisma.$EventPayload<ExtArgs> | null
     /**
-     * The ledger row opened when this checkout settled as PAID.
+     * Opened when settled as PAID.
      */
     donation: Prisma.$DonationPayload<ExtArgs> | null
   }
@@ -1459,7 +1456,7 @@ export type $DonationPaymentPayload<ExtArgs extends runtime.Types.Extensions.Int
     donation_payment_id: string
     user_id: string
     /**
-     * The director event behind the campaign, when the campaign is event-backed.
+     * Set when the campaign is event-backed.
      */
     event_id: number | null
     campaign_id: string
@@ -1472,31 +1469,31 @@ export type $DonationPaymentPayload<ExtArgs extends runtime.Types.Extensions.Int
     method: $Enums.DonationPaymentMethod
     status: $Enums.DonationPaymentStatus
     /**
-     * Client-generated per checkout attempt; the same key returns the same row.
+     * Per checkout attempt; the same key returns the same row.
      */
     idempotency_key: string
     /**
-     * The `reference_id` / `external_id` handed to Xendit; callbacks carry it back.
+     * Xendit `reference_id` / `external_id`; callbacks carry it back.
      */
     gateway_reference: string
     /**
-     * Xendit's id for the charge, QR code or invoice we created.
+     * Xendit's charge, QR code or invoice id.
      */
     gateway_resource_id: string | null
     /**
-     * Xendit's id for the settled payment — the reference shown on the receipt.
+     * Xendit's settled payment id (receipt reference).
      */
     payment_reference: string | null
     /**
-     * Payment channel Xendit reported on settlement (e.g. DD_BPI for a bank transfer).
+     * Reported on settlement (e.g. DD_BPI).
      */
     payment_channel: string | null
     /**
-     * GCASH / CARD / BANK_TRANSFER: where the donor completes the payment.
+     * GCASH / CARD / BANK_TRANSFER.
      */
     checkout_url: string | null
     /**
-     * QRPH only: the EMV string the app renders as a QR code.
+     * QRPH only: the EMV string to render.
      */
     qr_string: string | null
     expires_at: Date | null

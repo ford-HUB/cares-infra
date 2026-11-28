@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model LoginActivity
- * One row per sign-in attempt, successful or not. Append-only: nothing updates or
- * deletes a row, so the trail stays reviewable. `user_id` is null when the email
- * matched no account, which is why the typed email is stored alongside it.
+ * Append-only. `user_id` is null when the email matched no account, hence `email`.
  */
 export type LoginActivityModel = runtime.Types.Result.DefaultSelection<Prisma.$LoginActivityPayload>
 
@@ -635,12 +633,9 @@ export type $LoginActivityPayload<ExtArgs extends runtime.Types.Extensions.Inter
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     login_activity_id: string
-    /**
-     * Null when no account matched the submitted email.
-     */
     user_id: string | null
     /**
-     * The email exactly as submitted (lowercased), kept even when no account matched.
+     * As submitted (lowercased).
      */
     email: string
     ip_address: string
@@ -648,7 +643,7 @@ export type $LoginActivityPayload<ExtArgs extends runtime.Types.Extensions.Inter
     source: $Enums.LoginSource
     outcome: $Enums.LoginOutcome
     /**
-     * The message the client was shown; null on a successful sign-in.
+     * Shown to the client; null on success.
      */
     failure_reason: string | null
     createdAt: Date

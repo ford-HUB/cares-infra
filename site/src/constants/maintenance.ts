@@ -6,6 +6,7 @@ import type {
   AnnouncementState,
   AnnouncementTone,
   MaintenanceSurface,
+  MaintenanceWindow,
   SurfaceState,
   WindowState,
 } from '../types/maintenance'
@@ -28,6 +29,22 @@ export function blankAnnouncement(): Announcement {
     reach: 0,
   }
 }
+
+/** localStorage prefix for unsent maintenance dialog drafts (see `hooks/use-form-draft`). */
+export const MAINTENANCE_DRAFT_STORAGE_PREFIX = 'cares-maintenance-draft:'
+
+/** One slot per announcement; new ones are split by the window they belong to. */
+export const announcementDraftKey = (announcement: Announcement) =>
+  `${MAINTENANCE_DRAFT_STORAGE_PREFIX}announcement:${
+    announcement.id || `new:${announcement.windowId ?? 'standalone'}`
+  }`
+
+/** The downtime notice is one global record, so it has one slot. */
+export const DOWNTIME_NOTICE_DRAFT_KEY = `${MAINTENANCE_DRAFT_STORAGE_PREFIX}downtime-notice`
+
+/** One slot per window, plus one for a window not yet booked. */
+export const windowDraftKey = (window: MaintenanceWindow) =>
+  `${MAINTENANCE_DRAFT_STORAGE_PREFIX}window:${window.id || 'new'}`
 
 /** Windows can start on their own, so poll while open. */
 export const MAINTENANCE_POLL_INTERVAL_MS = 20_000
@@ -167,6 +184,7 @@ export const ANNOUNCEMENT_AUDIENCES: AnnouncementAudience[] = [
   'beneficiaries',
   'donors',
   'coordinators',
+  'directors',
 ]
 
 export const AUDIENCE_LABELS: Record<AnnouncementAudience, string> = {
@@ -174,6 +192,7 @@ export const AUDIENCE_LABELS: Record<AnnouncementAudience, string> = {
   beneficiaries: 'Beneficiaries',
   donors: 'Donors',
   coordinators: 'Coordinators',
+  directors: 'Directors',
 }
 
 export const ANNOUNCEMENT_CHANNELS: AnnouncementChannel[] = ['portal', 'mobile', 'email']
@@ -260,6 +279,7 @@ export const AUDIENCE_SIZES: Record<AnnouncementAudience, number> = {
   beneficiaries: 640,
   donors: 210,
   coordinators: 46,
+  directors: 8,
 }
 
 export function audienceReachTotal(audiences: AnnouncementAudience[]): number {

@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model EvaluationResponse
- * One volunteer's answers to the questionnaire for one completed event they took
- * part in. `answers` is keyed by question id; `rating` copies the star-rating
- * answer out so the portal can filter and average without opening the JSON.
+ * `answers` keyed by question id; `rating` copied out for filtering and averages.
  */
 export type EvaluationResponseModel = runtime.Types.Result.DefaultSelection<Prisma.$EvaluationResponsePayload>
 

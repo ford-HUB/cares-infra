@@ -29,19 +29,48 @@ import {
   SURFACE_LABELS,
   formatNoticeLead,
   formatWindowLength,
+  windowDraftKey,
 } from '../../../constants/maintenance'
+import { usePersistFormDraft, useRestoredFormDraft } from '../../../hooks/use-form-draft'
 import type { MaintenanceWindowDraft } from '../../../services/maintenance-service'
 import type { MaintenanceSurface, MaintenanceWindow } from '../../../types/maintenance'
+import { clearFormDraft } from '../../../utils/form-draft'
 
 interface MaintenanceWindowDialogProps {
   /** `null` keeps it closed; no id means a new booking. */
   window: MaintenanceWindow | null
   saving: boolean
   onClose: () => void
-  onSubmit: (draft: MaintenanceWindowDraft) => void
+  /** Resolves `true` once saved; the local draft is only dropped then. */
+  onSubmit: (draft: MaintenanceWindowDraft) => Promise<boolean>
+}
+
+/** The fields as typed, before trimming or ISO conversion; this is what a draft stores. */
+interface WindowFormValues {
+  title: string
+  reason: string
+  surfaces: MaintenanceSurface[]
+  startAt: string
+  endAt: string
+  noticeLeadMinutes: number
+  allowAdmins: boolean
 }
 
 const toLocalInput = (iso: string) => dayjs(iso).format('YYYY-MM-DDTHH:mm')
+
+const toFormValues = (window: MaintenanceWindow | null): WindowFormValues => ({
+  title: window?.title ?? '',
+  reason: window?.reason ?? '',
+  surfaces: window?.surfaces ?? [],
+  startAt: toLocalInput(
+    window?.startAt ?? dayjs().add(1, 'day').hour(1).minute(0).toISOString(),
+  ),
+  endAt: toLocalInput(
+    window?.endAt ?? dayjs().add(1, 'day').hour(2).minute(30).toISOString(),
+  ),
+  noticeLeadMinutes: window?.noticeLeadMinutes ?? 60,
+  allowAdmins: window?.allowAdmins ?? true,
+})
 
 export function MaintenanceWindowDialog({
   window,
@@ -49,21 +78,33 @@ export function MaintenanceWindowDialog({
   onClose,
   onSubmit,
 }: MaintenanceWindowDialogProps) {
-  const [title, setTitle] = useState(window?.title ?? '')
-  const [reason, setReason] = useState(window?.reason ?? '')
-  const [surfaces, setSurfaces] = useState<MaintenanceSurface[]>(window?.surfaces ?? [])
-  const [startAt, setStartAt] = useState(
-    toLocalInput(window?.startAt ?? dayjs().add(1, 'day').hour(1).minute(0).toISOString()),
-  )
-  const [endAt, setEndAt] = useState(
-    toLocalInput(window?.endAt ?? dayjs().add(1, 'day').hour(2).minute(30).toISOString()),
-  )
-  const [noticeLeadMinutes, setNoticeLeadMinutes] = useState(
-    window?.noticeLeadMinutes ?? 60,
-  )
-  const [allowAdmins, setAllowAdmins] = useState(window?.allowAdmins ?? true)
+  // The parent remounts this dialog per window (via `key`), so these are read once per open.
+  const [draftKey] = useState(() => (window ? windowDraftKey(window) : null))
+  const [baseline] = useState(() => toFormValues(window))
+  const initial = useRestoredFormDraft(draftKey, baseline)
 
-  if (!window) return null
+  const [title, setTitle] = useState(initial.title)
+  const [reason, setReason] = useState(initial.reason)
+  const [surfaces, setSurfaces] = useState<MaintenanceSurface[]>(initial.surfaces)
+  const [startAt, setStartAt] = useState(initial.startAt)
+  const [endAt, setEndAt] = useState(initial.endAt)
+  const [noticeLeadMinutes, setNoticeLeadMinutes] = useState(initial.noticeLeadMinutes)
+  const [allowAdmins, setAllowAdmins] = useState(initial.allowAdmins)
+
+  // Keeps what is typed so an accidental close (X, Esc, clicking outside) loses nothing.
+  usePersistFormDraft<WindowFormValues>(
+    draftKey,
+    { title, reason, surfaces, startAt, endAt, noticeLeadMinutes, allowAdmins },
+    baseline,
+  )
+
+  if (!window || !draftKey) return null
+
+  /** Cancel is the deliberate way out, so it throws the draft away. */
+  const discard = () => {
+    clearFormDraft(draftKey)
+    onClose()
+  }
 
   const editing = window.id.length > 0
   // An end before the start would close the system forever.
@@ -195,13 +236,13 @@ export function MaintenanceWindowDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>
+          <Button variant="outline" onClick={discard} disabled={saving}>
             Cancel
           </Button>
           <Button
             disabled={saving || invalid}
             onClick={() =>
-              onSubmit({
+              void onSubmit({
                 title: title.trim(),
                 reason: reason.trim(),
                 surfaces,
@@ -209,6 +250,8 @@ export function MaintenanceWindowDialog({
                 endAt: new Date(endAt).toISOString(),
                 noticeLeadMinutes,
                 allowAdmins,
+              }).then((saved) => {
+                if (saved) clearFormDraft(draftKey)
               })
             }
           >

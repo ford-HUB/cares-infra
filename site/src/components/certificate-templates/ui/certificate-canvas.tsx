@@ -15,6 +15,7 @@ import type {
   CertificateDesign,
   CertificateOrientation,
 } from '../../../types/certificate-template'
+import type { CertificateFillValues } from '../../../types/deployed-certificate'
 import { CertificateBlockContent } from './certificate-block-content'
 import { CertificateImageLayer } from './certificate-image-layer'
 import { CertificateFrameOrnament } from './certificate-frame-ornament'
@@ -26,6 +27,8 @@ interface CertificateCanvasProps {
   title: string
   /** `thumb`: table row, `tile`: frame control, `card`: gallery, `full`: detail preview. */
   variant?: 'thumb' | 'tile' | 'card' | 'full'
+  /** `full` only: one recipient's token values, for printing their sheet. */
+  fill?: CertificateFillValues
 }
 
 /** Only `full` honours the saved layout; smaller variants stay schematic. */
@@ -34,6 +37,7 @@ export function CertificateCanvas({
   orientation,
   title,
   variant = 'card',
+  fill,
 }: CertificateCanvasProps) {
   const accent = CERTIFICATE_ACCENT_STYLES[design.accent]
   const preset = CERTIFICATE_FRAME_PRESETS[design.frame]
@@ -69,6 +73,7 @@ export function CertificateCanvas({
     return (
       <div className="flex h-full w-full items-center justify-center bg-gray-50 p-4">
         <div
+          data-certificate-sheet
           className={cn(
             // `leading-normal` is a ratio; the page's fixed 24px would tie block height to sheet size.
             'relative @container max-h-full w-full overflow-hidden rounded-xl cares-light-surface bg-white bg-contain bg-center bg-no-repeat text-center leading-normal shadow-sm',
@@ -107,6 +112,7 @@ export function CertificateCanvas({
                     id={id}
                     design={design}
                     title={title}
+                    fill={fill}
                     fixedHeight={height !== undefined}
                   />
                 </div>

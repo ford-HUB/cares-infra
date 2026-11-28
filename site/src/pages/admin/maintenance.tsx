@@ -205,9 +205,12 @@ export function MaintenancePage() {
         mode={noticeOpen ? mode : null}
         saving={busyId === 'mode'}
         onClose={() => setNoticeOpen(false)}
-        onSubmit={(patch) => {
-          void applyMode(mode?.surfaces ?? [], patch).then(() => setNoticeOpen(false))
-        }}
+        onSubmit={(patch) =>
+          applyMode(mode?.surfaces ?? [], patch).then((saved) => {
+            setNoticeOpen(false)
+            return saved
+          })
+        }
       />
 
       <MaintenanceWindowDialog
@@ -215,11 +218,12 @@ export function MaintenancePage() {
         window={editingWindow}
         saving={busyId === (editingWindow?.id || 'new-window')}
         onClose={() => setEditingWindow(null)}
-        onSubmit={(draft) => {
-          void saveWindow(editingWindow?.id || null, draft).then(() =>
-            setEditingWindow(null),
-          )
-        }}
+        onSubmit={(draft) =>
+          saveWindow(editingWindow?.id || null, draft).then((saved) => {
+            setEditingWindow(null)
+            return saved
+          })
+        }
       />
 
       <AnnouncementDialog
@@ -227,11 +231,12 @@ export function MaintenancePage() {
         announcement={editingNotice}
         saving={busyId === (editingNotice?.id || 'new-announcement')}
         onClose={() => setEditingNotice(null)}
-        onSubmit={(draft) => {
-          void saveNotice(editingNotice?.id || null, draft).then(() =>
-            setEditingNotice(null),
-          )
-        }}
+        onSubmit={(draft) =>
+          saveNotice(editingNotice?.id || null, draft).then((saved) => {
+            setEditingNotice(null)
+            return saved
+          })
+        }
       />
     </ContentShell>
   )

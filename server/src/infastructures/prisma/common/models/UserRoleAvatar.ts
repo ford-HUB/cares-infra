@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model UserRoleAvatar
- * A mobile user's profile photo for one side of their account. The role
- * switcher is local to the app, so the same person can be a volunteer, donor
- * and beneficiary; each side keeps its own picture here instead of sharing
- * `User.avatar`.
+ * Per-side profile photo (the role switcher is local), instead of sharing `User.avatar`.
  */
 export type UserRoleAvatarModel = runtime.Types.Result.DefaultSelection<Prisma.$UserRoleAvatarPayload>
 

@@ -42,7 +42,12 @@ export interface MaintenanceWindow {
 
 export type AnnouncementTone = 'info' | 'warning' | 'critical'
 
-export type AnnouncementAudience = 'volunteers' | 'beneficiaries' | 'donors' | 'coordinators'
+export type AnnouncementAudience =
+  | 'volunteers'
+  | 'beneficiaries'
+  | 'donors'
+  | 'coordinators'
+  | 'directors'
 
 export type AnnouncementChannel = 'portal' | 'mobile' | 'email'
 

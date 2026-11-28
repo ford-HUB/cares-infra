@@ -14,13 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model CertificateTemplate
- * A certificate design a director maintains in the portal. Everything that is pure
- * drawing instruction — accent, frame, per-block position, fonts, sizes, wording,
- * seal and where each imported image sits — lives in `design`, shaped by
- * `CertificateDesignSchema`. It is one document edited as a whole by one screen, so
- * splitting it into columns would buy nothing and cost a migration per control the
- * customizer gains. What is *not* in there is anything another feature has to join
- * on: the signatory accounts and the uploaded files are their own rows.
+ * `design` holds all drawing data (`CertificateDesignSchema`) as one document; joinable data (signatories, files) has its own rows.
  */
 export type CertificateTemplateModel = runtime.Types.Result.DefaultSelection<Prisma.$CertificateTemplatePayload>
 
@@ -1267,7 +1261,7 @@ export type $CertificateTemplatePayload<ExtArgs extends runtime.Types.Extensions
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     certificate_template_id: string
     /**
-     * Human reference printed on the card, e.g. `CT-2026-014`.
+     * e.g. `CT-2026-014`.
      */
     reference: string
     name: string
@@ -1275,21 +1269,15 @@ export type $CertificateTemplatePayload<ExtArgs extends runtime.Types.Extensions
     category: $Enums.CertificateTemplateCategory
     status: $Enums.CertificateTemplateStatus
     orientation: $Enums.CertificateOrientation
-    /**
-     * Certificates already printed from this template.
-     */
     issued: number
-    /**
-     * Events currently deploying it.
-     */
     deployed_events: number
     design: runtime.JsonValue
     /**
-     * Null once the editor's account is removed; the template keeps the name.
+     * Null once the editor is removed.
      */
     updated_by_user_id: string | null
     /**
-     * Snapshot of who last saved it, so a deleted account still reads right on the card.
+     * Snapshot, so deleted accounts still read right.
      */
     updated_by_name: string
     createdAt: Date

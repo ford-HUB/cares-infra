@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model MonthlyReportDocument
- * A file attached to a submission. The bytes live in the private S3 bucket, so the
- * row holds the object key and the portal reads them back through
- * `GET /v1/monthly-reports/:id/documents/:documentId` — a stored object URL in an
- * `<a href>` would 403.
+ * Private bucket: bytes go through `GET /v1/monthly-reports/:id/documents/:documentId`.
  */
 export type MonthlyReportDocumentModel = runtime.Types.Result.DefaultSelection<Prisma.$MonthlyReportDocumentPayload>
 
@@ -645,12 +642,12 @@ export type $MonthlyReportDocumentPayload<ExtArgs extends runtime.Types.Extensio
     monthly_report_document_id: string
     monthly_report_id: string
     /**
-     * File name as the coordinator uploaded it, extension included.
+     * Extension included.
      */
     file_name: string
     kind: $Enums.MonthlyReportDocumentKind
     /**
-     * S3 object key, not a URL — the bucket and region are configuration.
+     * Object key, not a URL; bucket and region are configuration.
      */
     storage_key: string
     content_type: string

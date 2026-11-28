@@ -608,7 +608,7 @@ export type $ChatAttachmentPayload<ExtArgs extends runtime.Types.Extensions.Inte
     size: number
     mime_type: string
     /**
-     * S3 object URL; streamed back through the API, never exposed as a public link.
+     * Streamed through the API, never public.
      */
     url: string
     createdAt: Date

@@ -14,11 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model EventLocationPing
- * One GPS reading from a volunteer's device, one per second while their recorder is
- * on. Live readings arrive one at a time (GEOFENCE); readings buffered offline arrive
- * later as a CSV batch (OFFLINE_SYNC). `event_id` is the device's best guess and is
- * null when it could not name a joined event — the validation service re-assigns rows
- * from the coordinates, so nothing here is authoritative about attendance.
+ * Live (GEOFENCE) or CSV batch (OFFLINE_SYNC). `event_id` is the device's guess; the validation service re-assigns by coordinates.
  */
 export type EventLocationPingModel = runtime.Types.Result.DefaultSelection<Prisma.$EventLocationPingPayload>
 
@@ -891,7 +887,7 @@ export type $EventLocationPingPayload<ExtArgs extends runtime.Types.Extensions.I
     longitude: number
     accuracy_m: number
     /**
-     * The device's own inside-the-geofence check at capture time.
+     * Device-side check at capture.
      */
     in_area: boolean
     source: $Enums.GeoValidationMethod

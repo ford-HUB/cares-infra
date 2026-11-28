@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model UserVerification
- * One ID check per submission. The biometric enrolled for that check hangs off the
- * verification rather than the user, so a face scan is always tied to the review
- * it was captured for.
+ * One per submission; the biometric hangs off the verification, tying each face scan to its review.
  */
 export type UserVerificationModel = runtime.Types.Result.DefaultSelection<Prisma.$UserVerificationPayload>
 

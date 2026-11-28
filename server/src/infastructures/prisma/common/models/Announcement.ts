@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model Announcement
- * A notice written on the Maintenance board and read back on System Notices. State
- * moves forward on its own once a scheduled `publish_at` or `expires_at` passes; the
- * sweep runs on read, so a page that polls sees the flip without a scheduler.
+ * State advances on read once `publish_at`/`expires_at` passes (no scheduler).
  */
 export type AnnouncementModel = runtime.Types.Result.DefaultSelection<Prisma.$AnnouncementPayload>
 
@@ -940,22 +938,21 @@ export type $AnnouncementPayload<ExtArgs extends runtime.Types.Extensions.Intern
     state: $Enums.AnnouncementState
     publish_at: Date
     /**
-     * Null means it stays up until taken down by hand.
+     * Null = until taken down.
      */
     expires_at: Date | null
     pinned: boolean
     /**
-     * The maintenance window this notice was written for; windows are not persisted
-     * yet, so this is a loose reference rather than a relation.
+     * Loose reference: windows aren't persisted yet.
      */
     window_id: string | null
     author_id: string | null
     /**
-     * Snapshot of the author's name, so a rename cannot rewrite the board.
+     * Snapshot, so renames can't rewrite the board.
      */
     author_name: string
     /**
-     * Accounts it reached when it went out; 0 until it publishes.
+     * 0 until published.
      */
     reach: number
     createdAt: Date

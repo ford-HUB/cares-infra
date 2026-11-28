@@ -18,13 +18,13 @@ import {
   type DeploymentViewMode,
 } from '../../constants/deployed-certificates'
 import { ADMIN_CERTIFICATE_TEMPLATES_PATH } from '../../constants/routes'
+import { useCertificateDownloads } from '../../hooks/use-certificate-downloads'
 import {
   countDeployedCertificates,
   distributionShare,
-  listCertificateRecipients,
   remindPendingRecipients,
 } from '../../services/shared/deployed-certificate-service'
-import { exportCertificateRecipientsCsv } from '../../utils/export-certificate-recipients-csv'
+import { exportDeployedCertificatesCsv } from '../../utils/export-deployed-certificates-csv'
 import { useDeployedCertificateStore } from '../../store/deployed-certificate-store'
 import type { DeployedCertificate } from '../../types/deployed-certificate'
 import { PORTAL_PERMISSION } from '../../constants/portal-permissions'
@@ -41,6 +41,7 @@ export function DeployedCertificatesPage() {
   const error = useDeployedCertificateStore((s) => s.error)
   const fetchDeployments = useDeployedCertificateStore((s) => s.fetchDeployments)
   const setDeploymentStatus = useDeployedCertificateStore((s) => s.setStatus)
+  const { exportRecipients, downloadSheets } = useCertificateDownloads()
 
   const [search, setSearch] = useState('')
   const [event, setEvent] = useState<string>(EVENT_FILTER_ALL)
@@ -151,19 +152,11 @@ export function DeployedCertificatesPage() {
       return
     }
     if (action === 'export') {
-      void listCertificateRecipients(deployment.id)
-        .then((recipients) => {
-          if (recipients.length === 0) {
-            toast('No certificates have been issued on this deployment yet')
-            return
-          }
-          exportCertificateRecipientsCsv(deployment, recipients)
-        })
-        .catch((error: unknown) =>
-          toast.error(
-            error instanceof Error ? error.message : 'Recipients could not be loaded',
-          ),
-        )
+      void exportRecipients(deployment)
+      return
+    }
+    if (action === 'download') {
+      void downloadSheets(deployment)
       return
     }
     if (action === 'remind') {
@@ -191,6 +184,14 @@ export function DeployedCertificatesPage() {
     toast(`${action} · ${deployment.event.name} — not wired yet`)
   }
 
+  const exportDeployments = () => {
+    if (visible.length === 0) {
+      toast('No deployments to export')
+      return
+    }
+    exportDeployedCertificatesCsv(visible)
+  }
+
   return (
     <ContentShell variant="full">
       <DeployedCertificatesToolbar
@@ -206,7 +207,7 @@ export function DeployedCertificatesPage() {
         onEventChange={setEvent}
         onSortChange={setSort}
         onViewChange={setView}
-        onExport={() => toast('Export — not wired yet')}
+        onExport={exportDeployments}
       />
 
       <DeployedCertificatesSummary

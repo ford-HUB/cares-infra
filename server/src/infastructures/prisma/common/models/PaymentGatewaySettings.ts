@@ -14,12 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model PaymentGatewaySettings
- * The Xendit account CARES collects donations into, as the director enters it in
- * the portal's Payments module. One row — every donor pays into the same account.
- * 
- * The secrets are held as AES-256-GCM ciphertext (see `secret-cipher-utils.ts`) and
- * are never sent back to a client: the portal only ever sees `secret_key_last4` and
- * the `*_set` flags, which is enough to say "a key is saved, and it ends in 1a2b".
+ * Single row. Secrets are AES-256-GCM ciphertext (`secret-cipher-utils.ts`), never sent to clients; only `secret_key_last4` and `*_set` flags.
  */
 export type PaymentGatewaySettingsModel = runtime.Types.Result.DefaultSelection<Prisma.$PaymentGatewaySettingsPayload>
 
@@ -801,41 +796,35 @@ export type $PaymentGatewaySettingsPayload<ExtArgs extends runtime.Types.Extensi
     singleton: boolean
     mode: $Enums.PaymentGatewayMode
     /**
-     * Off until the director is ready to take money; every checkout is refused while false.
+     * Checkouts are refused while false.
      */
     enabled: boolean
     /**
-     * Ciphertext of the Xendit secret API key. Null means "still on the env key".
+     * Null = still on the env key.
      */
     secret_key_cipher: string | null
     /**
-     * Last four characters of the saved key, for telling two keys apart in the portal.
+     * Tells saved keys apart.
      */
     secret_key_last4: string | null
-    /**
-     * Ciphertext of the callback verification token from Xendit's dashboard.
-     */
     webhook_token_cipher: string | null
     /**
-     * Blank for https://api.xendit.co — only set when pointing at a mock or proxy.
+     * Blank = https://api.xendit.co; set only for a mock or proxy.
      */
     api_url: string | null
     /**
-     * The name the donor sees on the GCash / card statement.
+     * Shown on the donor's statement.
      */
     statement_name: string | null
-    /**
-     * Where donors reach CARES about a payment that went wrong.
-     */
     support_email: string | null
     support_contact: string | null
     /**
-     * When the saved key last answered a live call, and why it last did not.
+     * Last successful live call, and why it last failed.
      */
     verified_at: Date | null
     verification_error: string | null
     /**
-     * No relation, like `SecurityPolicy`: the row outlives the account that saved it.
+     * No relation, like `SecurityPolicy`: outlives the account.
      */
     updated_by_user_id: string | null
     createdAt: Date

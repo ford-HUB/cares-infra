@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model EventAttendance
- * One volunteer's registration for one event, plus whatever validation has ruled so far.
- * The row is created on registration and stays PENDING until the coordinates are in and
- * judged: before the event, while it runs, and after it for as long as an offline device
- * still has not pushed.
+ * PENDING until readings arrive and are judged (an offline device may push late).
  */
 export type EventAttendanceModel = runtime.Types.Result.DefaultSelection<Prisma.$EventAttendancePayload>
 
@@ -1043,25 +1040,23 @@ export type $EventAttendancePayload<ExtArgs extends runtime.Types.Extensions.Int
     status: $Enums.AttendanceStatus
     validation_method: $Enums.GeoValidationMethod | null
     /**
-     * First reading inside the event geofence.
+     * First in-geofence reading.
      */
     first_ping_at: Date | null
     /**
-     * Last reading inside the event geofence.
+     * Last in-geofence reading.
      */
     last_ping_at: Date | null
     /**
-     * Credited service hours; only meaningful once the row is COMPLETED.
+     * Meaningful once COMPLETED.
      */
     hours_rendered: number | null
     /**
-     * The role the volunteer registered for. REGULAR needs no review; the others
-     * file an EVENT_ROLE user request a director or coordinator rules on.
+     * Non-REGULAR roles file an EVENT_ROLE request.
      */
     participation_role: $Enums.EventParticipationRole
     /**
-     * Where that role stands. A REJECTED role keeps the registration — the
-     * volunteer simply takes part as a regular volunteer.
+     * REJECTED keeps the registration as REGULAR.
      */
     role_approval: $Enums.EventRoleApproval
     remarks: string | null

@@ -46,6 +46,15 @@ export interface DeployedCertificateCounts {
   byStatus: Record<DeploymentStatus, number>
 }
 
+/** Token values the server filled into one recipient's sheet; keys match `CERTIFICATE_TOKENS`. */
+export interface CertificateFillValues {
+  recipient: string
+  event: string
+  date: string
+  hours: string
+  organization: string
+}
+
 export interface CertificateRecipient {
   id: string
   /** e.g. `CERT-2026-000123`. */
@@ -56,4 +65,5 @@ export interface CertificateRecipient {
   issuedAt: string
   /** Null until first opened in the app. */
   claimedAt: string | null
+  fill: CertificateFillValues
 }

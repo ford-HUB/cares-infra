@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model RankingSettings
- * How the volunteer leaderboard is scored and how its tier ladder is cut. One row:
- * the portal's Rankings → Customization edits it, the volunteer app reads the tiers
- * to draw its avatar frames. `tiers` is the JSON the customization form edits (see
- * the rankings validators) so a new frame design never needs a migration.
+ * Single row. `tiers` is form JSON (see the rankings validators), so new frames need no migration.
  */
 export type RankingSettingsModel = runtime.Types.Result.DefaultSelection<Prisma.$RankingSettingsPayload>
 
@@ -550,15 +547,15 @@ export type $RankingSettingsPayload<ExtArgs extends runtime.Types.Extensions.Int
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     ranking_settings_id: string
     /**
-     * Points a volunteer earns for every event they attended (COMPLETED).
+     * Per COMPLETED event.
      */
     points_per_attendance: number
     /**
-     * First missed registration costs this much; each straight miss adds it again.
+     * Each straight miss adds another step.
      */
     absence_penalty_step: number
     /**
-     * Misses further apart than this restart the penalty at the first step.
+     * Wider gaps restart the penalty.
      */
     absence_reset_days: number
     default_period: string
@@ -566,18 +563,15 @@ export type $RankingSettingsPayload<ExtArgs extends runtime.Types.Extensions.Int
     createdAt: Date
     updatedAt: Date
     /**
-     * Donor board: one point for every this many pesos of confirmed donations.
+     * One point per this many confirmed pesos.
      */
     donor_pesos_per_point: number
     /**
-     * Peso value credited per unit of each goods type (`food`, `clothing`, …) when a
-     * goods donation is scored; null falls back to the shipped defaults.
+     * Pesos per unit (`food`, `clothing`, …); null uses the defaults.
      */
     goods_type_values: runtime.JsonValue | null
     /**
-     * Extra points per attended event for an approved special role (`ORGANIZER`,
-     * `FACILITATOR`, `SPEAKER`), on top of `points_per_attendance`; null falls back
-     * to the shipped defaults.
+     * Bonus per approved `ORGANIZER`/`FACILITATOR`/`SPEAKER`; null uses the defaults.
      */
     participation_role_points: runtime.JsonValue | null
   }, ExtArgs["result"]["rankingSettings"]>

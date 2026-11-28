@@ -14,8 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model UserActionSuspension
- * A violation-driven suspension of one action. Layers *over* the granted rights: the
- * grant is preserved so lifting the suspension restores the original scope.
+ * Layers over granted rights, so lifting it restores the original scope.
  */
 export type UserActionSuspensionModel = runtime.Types.Result.DefaultSelection<Prisma.$UserActionSuspensionPayload>
 
@@ -668,7 +667,7 @@ export type $UserActionSuspensionPayload<ExtArgs extends runtime.Types.Extension
     reason: string
     issued_by_user_id: string
     /**
-     * Null means indefinite — it stays in force until an admin lifts it.
+     * Null = until an admin lifts it.
      */
     expires_at: Date | null
     lifted_at: Date | null

@@ -14,21 +14,38 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { DOWNTIME_NOTICE_DRAFT_KEY } from '../../../constants/maintenance'
+import { usePersistFormDraft, useRestoredFormDraft } from '../../../hooks/use-form-draft'
 import type { MaintenanceMode } from '../../../types/maintenance'
+import { clearFormDraft } from '../../../utils/form-draft'
 
 interface DowntimeNoticeDialogProps {
   /** `null` keeps the dialog closed. */
   mode: MaintenanceMode | null
   saving: boolean
   onClose: () => void
+  /** Resolves `true` once saved; the local draft is only dropped then. */
   onSubmit: (
     patch: Pick<MaintenanceMode, 'message' | 'allowAdmins' | 'estimatedEndAt'>,
-  ) => void
+  ) => Promise<boolean>
+}
+
+/** The fields as typed, before trimming or ISO conversion; this is what a draft stores. */
+interface DowntimeNoticeFormValues {
+  message: string
+  allowAdmins: boolean
+  estimatedEndAt: string
 }
 
 /** `datetime-local` wants wall-clock text, not an ISO instant. */
 const toLocalInput = (iso: string | null) =>
   iso ? dayjs(iso).format('YYYY-MM-DDTHH:mm') : ''
+
+const toFormValues = (mode: MaintenanceMode | null): DowntimeNoticeFormValues => ({
+  message: mode?.message ?? '',
+  allowAdmins: mode?.allowAdmins ?? true,
+  estimatedEndAt: toLocalInput(mode?.estimatedEndAt ?? null),
+})
 
 /** Edited apart from the switch, so the wording can be settled ahead of downtime. */
 export function DowntimeNoticeDialog({
@@ -37,13 +54,29 @@ export function DowntimeNoticeDialog({
   onClose,
   onSubmit,
 }: DowntimeNoticeDialogProps) {
-  const [message, setMessage] = useState(mode?.message ?? '')
-  const [allowAdmins, setAllowAdmins] = useState(mode?.allowAdmins ?? true)
-  const [estimatedEndAt, setEstimatedEndAt] = useState(
-    toLocalInput(mode?.estimatedEndAt ?? null),
+  // The parent remounts this dialog on every open (via `key`), so these are read once per open.
+  const draftKey = mode ? DOWNTIME_NOTICE_DRAFT_KEY : null
+  const [baseline] = useState(() => toFormValues(mode))
+  const initial = useRestoredFormDraft(draftKey, baseline)
+
+  const [message, setMessage] = useState(initial.message)
+  const [allowAdmins, setAllowAdmins] = useState(initial.allowAdmins)
+  const [estimatedEndAt, setEstimatedEndAt] = useState(initial.estimatedEndAt)
+
+  // Keeps what is typed so an accidental close (X, Esc, clicking outside) loses nothing.
+  usePersistFormDraft<DowntimeNoticeFormValues>(
+    draftKey,
+    { message, allowAdmins, estimatedEndAt },
+    baseline,
   )
 
   if (!mode) return null
+
+  /** Cancel is the deliberate way out, so it throws the draft away. */
+  const discard = () => {
+    clearFormDraft(DOWNTIME_NOTICE_DRAFT_KEY)
+    onClose()
+  }
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -103,17 +136,19 @@ export function DowntimeNoticeDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>
+          <Button variant="outline" onClick={discard} disabled={saving}>
             Cancel
           </Button>
           <Button
             onClick={() =>
-              onSubmit({
+              void onSubmit({
                 message: message.trim(),
                 allowAdmins,
                 estimatedEndAt: estimatedEndAt
                   ? new Date(estimatedEndAt).toISOString()
                   : null,
+              }).then((saved) => {
+                if (saved) clearFormDraft(DOWNTIME_NOTICE_DRAFT_KEY)
               })
             }
             disabled={saving || message.trim().length === 0}

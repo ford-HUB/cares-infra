@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model AssistanceRequestAttachment
- * A proof document filed with an assistance request (ID, bill, photo, …).
+ * 
  */
 export type AssistanceRequestAttachmentModel = runtime.Types.Result.DefaultSelection<Prisma.$AssistanceRequestAttachmentPayload>
 

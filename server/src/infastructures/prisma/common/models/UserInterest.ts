@@ -470,7 +470,7 @@ export type $UserInterestPayload<ExtArgs extends runtime.Types.Extensions.Intern
     user_id: string
     selected: runtime.JsonValue
     /**
-     * What the volunteer typed under "Others"; null unless OTHERS is selected.
+     * Null unless OTHERS is selected.
      */
     other_interest: string | null
     createdAt: Date

@@ -22,8 +22,10 @@ import {
   ANNOUNCEMENT_TONE_LABELS,
   AUDIENCE_LABELS,
   CHANNEL_LABELS,
+  announcementDraftKey,
   audienceReachTotal,
 } from '../../../constants/maintenance'
+import { usePersistFormDraft, useRestoredFormDraft } from '../../../hooks/use-form-draft'
 import type { AnnouncementDraft } from '../../../services/maintenance-service'
 import type {
   Announcement,
@@ -31,19 +33,44 @@ import type {
   AnnouncementChannel,
   AnnouncementTone,
 } from '../../../types/maintenance'
+import { clearFormDraft } from '../../../utils/form-draft'
 
 interface AnnouncementDialogProps {
   /** `null` keeps it closed; no id means a new announcement. */
   announcement: Announcement | null
   saving: boolean
   onClose: () => void
-  onSubmit: (draft: AnnouncementDraft) => void
+  /** Resolves `true` once saved; the local draft is only dropped then. */
+  onSubmit: (draft: AnnouncementDraft) => Promise<boolean>
+}
+
+/** The fields as typed, before trimming or ISO conversion; this is what a draft stores. */
+interface AnnouncementFormValues {
+  title: string
+  body: string
+  tone: AnnouncementTone
+  audiences: AnnouncementAudience[]
+  channels: AnnouncementChannel[]
+  publishAt: string
+  expiresAt: string
+  pinned: boolean
 }
 
 const TONES: AnnouncementTone[] = ['info', 'warning', 'critical']
 
 const toLocalInput = (iso: string | null) =>
   iso ? dayjs(iso).format('YYYY-MM-DDTHH:mm') : ''
+
+const toFormValues = (announcement: Announcement | null): AnnouncementFormValues => ({
+  title: announcement?.title ?? '',
+  body: announcement?.body ?? '',
+  tone: announcement?.tone ?? 'info',
+  audiences: announcement?.audiences ?? ['volunteers'],
+  channels: announcement?.channels ?? ['portal'],
+  publishAt: toLocalInput(announcement?.publishAt ?? dayjs().add(1, 'hour').toISOString()),
+  expiresAt: toLocalInput(announcement?.expiresAt ?? null),
+  pinned: announcement?.pinned ?? false,
+})
 
 /** Audience and channel are separate on purpose; picking one must never imply the other. */
 export function AnnouncementDialog({
@@ -52,22 +79,34 @@ export function AnnouncementDialog({
   onClose,
   onSubmit,
 }: AnnouncementDialogProps) {
-  const [title, setTitle] = useState(announcement?.title ?? '')
-  const [body, setBody] = useState(announcement?.body ?? '')
-  const [tone, setTone] = useState<AnnouncementTone>(announcement?.tone ?? 'info')
-  const [audiences, setAudiences] = useState<AnnouncementAudience[]>(
-    announcement?.audiences ?? ['volunteers'],
-  )
-  const [channels, setChannels] = useState<AnnouncementChannel[]>(
-    announcement?.channels ?? ['portal'],
-  )
-  const [publishAt, setPublishAt] = useState(
-    toLocalInput(announcement?.publishAt ?? dayjs().add(1, 'hour').toISOString()),
-  )
-  const [expiresAt, setExpiresAt] = useState(toLocalInput(announcement?.expiresAt ?? null))
-  const [pinned, setPinned] = useState(announcement?.pinned ?? false)
+  // The parent remounts this dialog per announcement (via `key`), so these are read once per open.
+  const [draftKey] = useState(() => (announcement ? announcementDraftKey(announcement) : null))
+  const [baseline] = useState(() => toFormValues(announcement))
+  const initial = useRestoredFormDraft(draftKey, baseline)
 
-  if (!announcement) return null
+  const [title, setTitle] = useState(initial.title)
+  const [body, setBody] = useState(initial.body)
+  const [tone, setTone] = useState<AnnouncementTone>(initial.tone)
+  const [audiences, setAudiences] = useState<AnnouncementAudience[]>(initial.audiences)
+  const [channels, setChannels] = useState<AnnouncementChannel[]>(initial.channels)
+  const [publishAt, setPublishAt] = useState(initial.publishAt)
+  const [expiresAt, setExpiresAt] = useState(initial.expiresAt)
+  const [pinned, setPinned] = useState(initial.pinned)
+
+  // Keeps what is typed so an accidental close (X, Esc, clicking outside) loses nothing.
+  usePersistFormDraft<AnnouncementFormValues>(
+    draftKey,
+    { title, body, tone, audiences, channels, publishAt, expiresAt, pinned },
+    baseline,
+  )
+
+  if (!announcement || !draftKey) return null
+
+  /** Cancel is the deliberate way out, so it throws the draft away. */
+  const discard = () => {
+    clearFormDraft(draftKey)
+    onClose()
+  }
 
   const editing = announcement.id.length > 0
   const invalid =
@@ -78,7 +117,7 @@ export function AnnouncementDialog({
     !publishAt
 
   const submit = (state: Announcement['state']) =>
-    onSubmit({
+    void onSubmit({
       title: title.trim(),
       body: body.trim(),
       tone,
@@ -89,6 +128,8 @@ export function AnnouncementDialog({
       expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
       pinned,
       windowId: announcement.windowId,
+    }).then((saved) => {
+      if (saved) clearFormDraft(draftKey)
     })
 
   return (
@@ -135,7 +176,7 @@ export function AnnouncementDialog({
               className="w-full"
             >
               {TONES.map((one) => (
-                <ToggleGroupItem key={one} value={one} className="flex-1 text-[12px]">
+                <ToggleGroupItem key={one} value={one} className="flex-1 px-1.5 text-[12px]">
                   {ANNOUNCEMENT_TONE_LABELS[one]}
                 </ToggleGroupItem>
               ))}
@@ -157,7 +198,7 @@ export function AnnouncementDialog({
               className="w-full"
             >
               {ANNOUNCEMENT_AUDIENCES.map((one) => (
-                <ToggleGroupItem key={one} value={one} className="flex-1 text-[12px]">
+                <ToggleGroupItem key={one} value={one} className="flex-1 px-1.5 text-[12px]">
                   {AUDIENCE_LABELS[one]}
                 </ToggleGroupItem>
               ))}
@@ -175,7 +216,7 @@ export function AnnouncementDialog({
               className="w-full"
             >
               {ANNOUNCEMENT_CHANNELS.map((one) => (
-                <ToggleGroupItem key={one} value={one} className="flex-1 text-[12px]">
+                <ToggleGroupItem key={one} value={one} className="flex-1 px-1.5 text-[12px]">
                   {CHANNEL_LABELS[one]}
                 </ToggleGroupItem>
               ))}
@@ -222,7 +263,7 @@ export function AnnouncementDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>
+          <Button variant="outline" onClick={discard} disabled={saving}>
             Cancel
           </Button>
           <Button

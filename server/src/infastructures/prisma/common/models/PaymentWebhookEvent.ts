@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model PaymentWebhookEvent
- * Every Xendit callback already applied, keyed by its `webhook-id` header.
- * Xendit retries until it sees a 2xx, so the same event can arrive more than
- * once; inserting here in the same transaction as the status change makes a
- * replay a no-op.
+ * Keyed by `webhook-id`; inserted with the status change so replays are no-ops.
  */
 export type PaymentWebhookEventModel = runtime.Types.Result.DefaultSelection<Prisma.$PaymentWebhookEventPayload>
 

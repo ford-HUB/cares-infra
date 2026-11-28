@@ -14,8 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model Conversation
- * Direct (1:1) portal messaging. Participants are portal staff — volunteers use
- * the mobile app and are not addressable here.
+ * 1:1 portal staff messaging; volunteers aren't addressable.
  */
 export type ConversationModel = runtime.Types.Result.DefaultSelection<Prisma.$ConversationPayload>
 
@@ -516,7 +515,7 @@ export type $ConversationPayload<ExtArgs extends runtime.Types.Extensions.Intern
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     conversation_id: string
     /**
-     * Mirrors the newest message so the contact list can sort without a join.
+     * Lets the contact list sort without a join.
      */
     last_message_at: Date | null
     createdAt: Date

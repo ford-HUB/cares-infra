@@ -4,6 +4,7 @@ import type {
   CertificateTemplateCategory,
   SignatoryCoordinator,
 } from '../types/certificate-template'
+import type { CertificateFillValues } from '../types/deployed-certificate'
 
 export const CERTIFICATE_ACCENT_ORDER: CertificateAccent[] = [
   'emerald',
@@ -159,11 +160,15 @@ export const HEADLINE_MAX_LENGTH = 60
 export const TITLE_MAX_LENGTH = 80
 export const BODY_MAX_LENGTH = 240
 
-export function renderCertificateTokens(text: string): string {
-  return CERTIFICATE_TOKENS.reduce(
-    (filled, entry) => filled.split(entry.token).join(entry.sample),
-    text,
-  )
+/** Fills each token from `values` (a recipient's sheet), else from its sample. */
+export function renderCertificateTokens(
+  text: string,
+  values?: CertificateFillValues,
+): string {
+  return CERTIFICATE_TOKENS.reduce((filled, entry) => {
+    const name = entry.token.slice(2, -2) as keyof CertificateFillValues
+    return filled.split(entry.token).join(values?.[name] ?? entry.sample)
+  }, text)
 }
 
 /** Falls back to the template name for templates saved before the award-name field. */

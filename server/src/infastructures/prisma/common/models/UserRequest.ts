@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model UserRequest
- * One request filed from the mobile app for a director to rule on. The proof
- * behind a ROLE_ACCESS request (ID sides, selfie) is copied off the Redis
- * registration session at filing time so it outlives that session's TTL.
+ * ROLE_ACCESS proof is copied off the Redis registration session so it outlives the TTL.
  */
 export type UserRequestModel = runtime.Types.Result.DefaultSelection<Prisma.$UserRequestPayload>
 
@@ -1945,60 +1943,55 @@ export type $UserRequestPayload<ExtArgs extends runtime.Types.Extensions.Interna
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     user_request_id: string
     /**
-     * Sequential tracking number; the portal renders it as `REQ-007`.
+     * Rendered as `REQ-007`.
      */
     reference_number: number
     kind: $Enums.UserRequestKind
     status: $Enums.UserRequestStatus
     user_id: string
     /**
-     * ROLE_ACCESS only — the role being asked for.
+     * ROLE_ACCESS only.
      */
     requested_role: $Enums.RoleType | null
     /**
-     * EVENT_JOIN / EVENT_ROLE — the event the request is about.
+     * EVENT_JOIN / EVENT_ROLE.
      */
     event_id: number | null
     /**
-     * EVENT_ROLE only — the event role the volunteer asked to take.
+     * EVENT_ROLE only.
      */
     participation_role: $Enums.EventParticipationRole | null
     /**
-     * ROLE_ACCESS / ALUMNI_REGISTRATION / PARTNER_BARANGAY_REGISTRATION /
-     * MANUAL_REGISTRATION — the ID
-     * presented with the request.
+     * ROLE_ACCESS / ALUMNI_REGISTRATION / PARTNER_BARANGAY_REGISTRATION / MANUAL_REGISTRATION.
      */
     id_front_url: string | null
     id_back_url: string | null
     selfie_url: string | null
     face_similarity: number | null
     /**
-     * One-line statement of what is being asked for, written at filing time.
+     * Written at filing time.
      */
     summary: string
     decided_by_user_id: string | null
     decided_at: Date | null
     /**
-     * Set when a director rejects the request — the reason the requester sees
-     * in the app. Cleared never: a re-application is a new row.
+     * Shown to the requester; never cleared (reapplying creates a new row).
      */
     rejection_reason: string | null
     createdAt: Date
     updatedAt: Date
     /**
-     * The 512-dim face embedding from the session's match, kept so acceptance
-     * can enrol the biometric without re-running the face service.
+     * 512-dim embedding, so acceptance can enrol without re-running the face service.
      */
     selfie_embedding: runtime.JsonValue | null
     /**
-     * EVENT_JOIN only — the proof of residency the beneficiary attached.
+     * EVENT_JOIN only.
      */
     residency_proof_url: string | null
     residency_proof_name: string | null
     residency_proof_mime: string | null
     /**
-     * BENEFICIARY_REGISTRATION only — the supporting document attached to the
-     * sign-up form. Any file type; the director opens it before approving.
+     * BENEFICIARY_REGISTRATION only; any file type.
      */
     document_url: string | null
     document_name: string | null

@@ -18,6 +18,7 @@ import type {
   RemindRecipientsDto,
 } from '../dto/certificates-site-dto';
 import { CertificatesRepository } from '../repositories/certificates-repository';
+import { fillValuesOf } from './certificate-fill';
 import { withCertificateStorage } from './certificate-storage-guard';
 
 @Injectable()
@@ -46,6 +47,8 @@ export class CertificatesSiteService {
       hours_rendered: row.hours_rendered,
       issued_at: row.issued_at.toISOString(),
       claimed_at: row.claimed_at ? row.claimed_at.toISOString() : null,
+      // What the recipient's sheet reads, so the portal prints the same words.
+      fill: fillValuesOf(row),
     }));
   }
 

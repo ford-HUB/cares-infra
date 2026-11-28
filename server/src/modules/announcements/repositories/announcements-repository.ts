@@ -42,6 +42,7 @@ export const AUDIENCE_ROLES: Record<AnnouncementAudience, RoleType[]> = {
   BENEFICIARIES: [RoleType.BENEFICIARY],
   DONORS: [RoleType.DONOR],
   COORDINATORS: [RoleType.COORDINATOR],
+  DIRECTORS: [RoleType.DIRECTOR],
 };
 
 @Injectable()

@@ -48,17 +48,12 @@ export { Prisma }
 export type User = Prisma.UserModel
 /**
  * Model ResidencyDocument
- * Proof of residency (barangay certificate, clearance) a mobile user uploaded
- * to change their address. The address itself is read off the file by OCR
- * and written to `User.current_address`; the file stays on record here.
+ * Proof of residency; OCR sets `User.current_address` from it.
  */
 export type ResidencyDocument = Prisma.ResidencyDocumentModel
 /**
  * Model UserRoleAvatar
- * A mobile user's profile photo for one side of their account. The role
- * switcher is local to the app, so the same person can be a volunteer, donor
- * and beneficiary; each side keeps its own picture here instead of sharing
- * `User.avatar`.
+ * Per-side profile photo (the role switcher is local), instead of sharing `User.avatar`.
  */
 export type UserRoleAvatar = Prisma.UserRoleAvatarModel
 /**
@@ -83,9 +78,7 @@ export type Major = Prisma.MajorModel
 export type YearLevel = Prisma.YearLevelModel
 /**
  * Model UserVerification
- * One ID check per submission. The biometric enrolled for that check hangs off the
- * verification rather than the user, so a face scan is always tied to the review
- * it was captured for.
+ * One per submission; the biometric hangs off the verification, tying each face scan to its review.
  */
 export type UserVerification = Prisma.UserVerificationModel
 /**
@@ -100,20 +93,17 @@ export type UserBiometric = Prisma.UserBiometricModel
 export type Role = Prisma.RoleModel
 /**
  * Model RolePermissionDefault
- * Baseline rights every user of a role inherits. Keyed by `RoleType` rather than
- * `role_id` because `Role` has no unique constraint on `type` — see the admin seeder.
+ * Keyed by `RoleType`, not `role_id`: `Role.type` isn't unique.
  */
 export type RolePermissionDefault = Prisma.RolePermissionDefaultModel
 /**
  * Model UserPermissionOverride
- * A per-user departure from the role baseline. Only rows that actually differ from
- * the role default are stored, so an untouched user has none.
+ * Only rows that differ from the role baseline are stored.
  */
 export type UserPermissionOverride = Prisma.UserPermissionOverrideModel
 /**
  * Model UserActionSuspension
- * A violation-driven suspension of one action. Layers *over* the granted rights: the
- * grant is preserved so lifting the suspension restores the original scope.
+ * Layers over granted rights, so lifting it restores the original scope.
  */
 export type UserActionSuspension = Prisma.UserActionSuspensionModel
 /**
@@ -123,32 +113,22 @@ export type UserActionSuspension = Prisma.UserActionSuspensionModel
 export type BlockedIp = Prisma.BlockedIpModel
 /**
  * Model SecurityPolicy
- * Portal-wide security settings, held as exactly one row: `singleton` is pinned to
- * true and unique, so an upsert can never create a second policy. Every field has a
- * default here that matches the fallback the server applies when the row is missing.
+ * Single row (`singleton` unique). Defaults must match the server's fallback.
  */
 export type SecurityPolicy = Prisma.SecurityPolicyModel
 /**
  * Model LoginActivity
- * One row per sign-in attempt, successful or not. Append-only: nothing updates or
- * deletes a row, so the trail stays reviewable. `user_id` is null when the email
- * matched no account, which is why the typed email is stored alongside it.
+ * Append-only. `user_id` is null when the email matched no account, hence `email`.
  */
 export type LoginActivity = Prisma.LoginActivityModel
 /**
  * Model OAuthIdentity
- * A social identity that may sign in as `user`. One row per provider account, so a
- * donor can attach both Google and Facebook to the same CARES user.
- * 
- * Unlike `GmailConnection` — which stores mailbox tokens and grants no access on its
- * own — a row here *is* an authentication factor, so no provider token is kept: the
- * token is verified with the provider at sign-in and then discarded.
+ * An authentication factor (unlike `GmailConnection`); provider tokens are never stored.
  */
 export type OAuthIdentity = Prisma.OAuthIdentityModel
 /**
  * Model GmailConnection
- * One linked Google mailbox per portal user. Tokens are issued by Google OAuth and
- * refreshed server-side; disconnecting deletes the row so nothing stale is kept.
+ * Deleted on disconnect.
  */
 export type GmailConnection = Prisma.GmailConnectionModel
 /**
@@ -168,25 +148,17 @@ export type UserInterest = Prisma.UserInterestModel
 export type Event = Prisma.EventModel
 /**
  * Model EventAttendance
- * One volunteer's registration for one event, plus whatever validation has ruled so far.
- * The row is created on registration and stays PENDING until the coordinates are in and
- * judged: before the event, while it runs, and after it for as long as an offline device
- * still has not pushed.
+ * PENDING until readings arrive and are judged (an offline device may push late).
  */
 export type EventAttendance = Prisma.EventAttendanceModel
 /**
  * Model EventLocationPing
- * One GPS reading from a volunteer's device, one per second while their recorder is
- * on. Live readings arrive one at a time (GEOFENCE); readings buffered offline arrive
- * later as a CSV batch (OFFLINE_SYNC). `event_id` is the device's best guess and is
- * null when it could not name a joined event — the validation service re-assigns rows
- * from the coordinates, so nothing here is authoritative about attendance.
+ * Live (GEOFENCE) or CSV batch (OFFLINE_SYNC). `event_id` is the device's guess; the validation service re-assigns by coordinates.
  */
 export type EventLocationPing = Prisma.EventLocationPingModel
 /**
  * Model Conversation
- * Direct (1:1) portal messaging. Participants are portal staff — volunteers use
- * the mobile app and are not addressable here.
+ * 1:1 portal staff messaging; volunteers aren't addressable.
  */
 export type Conversation = Prisma.ConversationModel
 /**
@@ -206,9 +178,7 @@ export type ChatMessage = Prisma.ChatMessageModel
 export type ChatAttachment = Prisma.ChatAttachmentModel
 /**
  * Model SupportTicket
- * A reported problem or request. `reference_number` is the tracking number shown to
- * the requester — sequential and never reused, which is why it is a DB sequence
- * rather than a count of rows.
+ * `reference_number` is a DB sequence: sequential and never reused.
  */
 export type SupportTicket = Prisma.SupportTicketModel
 /**
@@ -218,175 +188,117 @@ export type SupportTicket = Prisma.SupportTicketModel
 export type SupportTicketReply = Prisma.SupportTicketReplyModel
 /**
  * Model CertificateTemplate
- * A certificate design a director maintains in the portal. Everything that is pure
- * drawing instruction — accent, frame, per-block position, fonts, sizes, wording,
- * seal and where each imported image sits — lives in `design`, shaped by
- * `CertificateDesignSchema`. It is one document edited as a whole by one screen, so
- * splitting it into columns would buy nothing and cost a migration per control the
- * customizer gains. What is *not* in there is anything another feature has to join
- * on: the signatory accounts and the uploaded files are their own rows.
+ * `design` holds all drawing data (`CertificateDesignSchema`) as one document; joinable data (signatories, files) has its own rows.
  */
 export type CertificateTemplate = Prisma.CertificateTemplateModel
 /**
  * Model CertificateTemplateSignatory
- * One printed signature line. The coordinator account is the source of truth for the
- * signature image, so the line stores the account rather than typed text; the printed
- * strings are snapshotted beside it so a later rename or transfer cannot silently
- * reword a template certificates were already issued from.
+ * Stores the account (source of the signature image); printed strings are snapshotted.
  */
 export type CertificateTemplateSignatory = Prisma.CertificateTemplateSignatoryModel
 /**
  * Model CertificateTemplateAsset
- * A file a director imported onto a sheet. The bytes live in the private S3 bucket,
- * so `design` references the row by id and the portal reads the bytes back through
- * `GET /v1/certificate-templates/:id/assets/:assetId` — an `<img src>` pointed at the
- * stored object URL would render broken.
+ * Private bucket: `design` references the row id and bytes go through `GET /v1/certificate-templates/:id/assets/:assetId`.
  */
 export type CertificateTemplateAsset = Prisma.CertificateTemplateAssetModel
 /**
  * Model CertificateDeployment
- * One template deployed to one event — what the live certificates page lists. The
- * design, the signature lines and the event's own details are all frozen into the row
- * at deploy time: the template it came from stays editable, and a certificate already
- * promised to a volunteer must not silently change wording when a director tidies the
- * template up afterwards. The template is still referenced, because the frozen design
- * points at that template's stored artwork.
+ * Design, signatures and event details are frozen at deploy time; the template link remains for its artwork.
  */
 export type CertificateDeployment = Prisma.CertificateDeploymentModel
 /**
  * Model IssuedCertificate
- * One certificate the issuing sweep generated for one participant of one deployment.
- * The sheet is frozen here in full — the deployment's design with every placeholder
- * filled and each signature line pointing at the image it printed — so what the
- * volunteer holds never changes if the event, the template or a coordinator's
- * profile is edited afterwards.
+ * Fully frozen (placeholders filled, signature images pinned), so later edits never change it.
  */
 export type IssuedCertificate = Prisma.IssuedCertificateModel
 /**
  * Model MonthlyReportFolder
- * A named tray the director builds on top of the automatic filing — an accreditation
- * packet, a set pulled for a board meeting. College folders are *not* rows: they are
- * derived from each report's `department`, so every approved report has a home before
- * anyone files it anywhere, and deleting a folder only drops it back to its college.
+ * Custom director tray. College folders aren't rows: they derive from `department`.
  */
 export type MonthlyReportFolder = Prisma.MonthlyReportFolderModel
 /**
  * Model MonthlyReport
- * One coordinator submission for one reporting month. The submitter's name, email and
- * post are snapshotted beside the account: a report already decided on must keep
- * reading the way it read on the day, even if the coordinator is renamed or moves
- * college.
+ * Submitter details snapshotted so decided reports read as they did.
  */
 export type MonthlyReport = Prisma.MonthlyReportModel
 /**
  * Model MonthlyReportDocument
- * A file attached to a submission. The bytes live in the private S3 bucket, so the
- * row holds the object key and the portal reads them back through
- * `GET /v1/monthly-reports/:id/documents/:documentId` — a stored object URL in an
- * `<a href>` would 403.
+ * Private bucket: bytes go through `GET /v1/monthly-reports/:id/documents/:documentId`.
  */
 export type MonthlyReportDocument = Prisma.MonthlyReportDocumentModel
 /**
  * Model MonthlyReportTrailEntry
- * Append-only history of the submission: who submitted, who decided, and the note
- * that came with it. This is the report's own record, kept beside the entry rather
- * than in the global audit log because the coordinator reads it too.
+ * Append-only; separate from the audit log because the coordinator reads it.
  */
 export type MonthlyReportTrailEntry = Prisma.MonthlyReportTrailEntryModel
 /**
  * Model Announcement
- * A notice written on the Maintenance board and read back on System Notices. State
- * moves forward on its own once a scheduled `publish_at` or `expires_at` passes; the
- * sweep runs on read, so a page that polls sees the flip without a scheduler.
+ * State advances on read once `publish_at`/`expires_at` passes (no scheduler).
  */
 export type Announcement = Prisma.AnnouncementModel
 /**
  * Model Notification
- * One row per recipient. A notice addressed to a role is fanned out to every account
- * holding that role at publish time, so read and dismissed state are per person and
- * a later hire does not inherit a backlog.
+ * One row per recipient, fanned out at publish time.
  */
 export type Notification = Prisma.NotificationModel
 /**
  * Model EvaluationForm
- * The post-event questionnaire the director builds in the portal. One form serves
- * every completed event; the volunteer app only ever sees it once PUBLISHED. The
- * questions are stored as the JSON the builder edits (see the evaluation validators
- * for the shape) so adding a question type never needs a migration.
+ * Only PUBLISHED forms reach the app. Questions are builder JSON (see the evaluation validators), so new types need no migration.
  */
 export type EvaluationForm = Prisma.EvaluationFormModel
 /**
  * Model EvaluationAssignment
- * Which questionnaire one event asks its participants. An event has at most one,
- * a questionnaire can serve many, and an event without a row falls back to the
- * questionnaire flagged `is_default` — so feedback never goes dark on an event
- * the director has not got to yet.
+ * At most one per event; unassigned events use the `is_default` form.
  */
 export type EvaluationAssignment = Prisma.EvaluationAssignmentModel
 /**
  * Model RankingSettings
- * How the volunteer leaderboard is scored and how its tier ladder is cut. One row:
- * the portal's Rankings → Customization edits it, the volunteer app reads the tiers
- * to draw its avatar frames. `tiers` is the JSON the customization form edits (see
- * the rankings validators) so a new frame design never needs a migration.
+ * Single row. `tiers` is form JSON (see the rankings validators), so new frames need no migration.
  */
 export type RankingSettings = Prisma.RankingSettingsModel
 /**
  * Model EvaluationResponse
- * One volunteer's answers to the questionnaire for one completed event they took
- * part in. `answers` is keyed by question id; `rating` copies the star-rating
- * answer out so the portal can filter and average without opening the JSON.
+ * `answers` keyed by question id; `rating` copied out for filtering and averages.
  */
 export type EvaluationResponse = Prisma.EvaluationResponseModel
 /**
  * Model UserRequest
- * One request filed from the mobile app for a director to rule on. The proof
- * behind a ROLE_ACCESS request (ID sides, selfie) is copied off the Redis
- * registration session at filing time so it outlives that session's TTL.
+ * ROLE_ACCESS proof is copied off the Redis registration session so it outlives the TTL.
  */
 export type UserRequest = Prisma.UserRequestModel
 /**
  * Model UserRequestTrailEntry
- * One line on a request's history — filed, accepted, removed, restored.
+ * 
  */
 export type UserRequestTrailEntry = Prisma.UserRequestTrailEntryModel
 /**
  * Model NeedsAssessment
- * A beneficiary's Needs Assessment Survey — one per account, overwritten when
- * they update it. Answers are stored as the codes the residential-needs
- * clustering works on (`food`, `money`, …), not the app's display labels.
+ * One per account, overwritten on update. Stores clustering codes (`food`, `money`, …), not display labels.
  */
 export type NeedsAssessment = Prisma.NeedsAssessmentModel
 /**
  * Model AssistanceRequest
- * Assistance a beneficiary asked for from the app (food pack, medicine, …).
- * The stage timestamps drive the progress trail the app draws.
+ * Stage timestamps drive the app's progress trail.
  */
 export type AssistanceRequest = Prisma.AssistanceRequestModel
 /**
  * Model AssistanceRequestAttachment
- * A proof document filed with an assistance request (ID, bill, photo, …).
+ * 
  */
 export type AssistanceRequestAttachment = Prisma.AssistanceRequestAttachmentModel
 /**
  * Model Donation
- * The donation ledger the portal's Donation Tracking works and the donor app's
- * Activity tab reads. A money row is opened by the gateway callback once a
- * checkout is paid; a goods row is opened when the donor pledges. Only CONFIRMED
- * rows count towards the donor board.
+ * Money rows open on the paid callback, goods rows on pledge. Only CONFIRMED counts for the donor board.
  */
 export type Donation = Prisma.DonationModel
 /**
  * Model DonationTrailEntry
- * Every status move on a donation, with who made it — the audit trail the portal
- * shows and the proof that the donor was notified.
+ * Also proves the donor was notified.
  */
 export type DonationTrailEntry = Prisma.DonationTrailEntryModel
 /**
  * Model AuditLog
- * One row per privileged action. Append-only: nothing updates or deletes a row, so
- * the trail stays reviewable. The actor's name, email, and role are denormalised at
- * write time so a later rename or role change cannot rewrite history.
+ * Append-only; actor details denormalised so renames can't rewrite history.
  */
 export type AuditLog = Prisma.AuditLogModel
 /**
@@ -396,34 +308,21 @@ export type AuditLog = Prisma.AuditLogModel
 export type Account = Prisma.AccountModel
 /**
  * Model DonationPayment
- * One money-donation checkout a donor started from the app. A row is created
- * before the gateway is called so the client's idempotency key can dedupe a
- * retried tap, and the gateway reference on it is what every Xendit callback
- * carries back.
+ * Created before the gateway call so the idempotency key dedupes retries; callbacks carry `gateway_reference`.
  */
 export type DonationPayment = Prisma.DonationPaymentModel
 /**
  * Model PaymentWebhookEvent
- * Every Xendit callback already applied, keyed by its `webhook-id` header.
- * Xendit retries until it sees a 2xx, so the same event can arrive more than
- * once; inserting here in the same transaction as the status change makes a
- * replay a no-op.
+ * Keyed by `webhook-id`; inserted with the status change so replays are no-ops.
  */
 export type PaymentWebhookEvent = Prisma.PaymentWebhookEventModel
 /**
  * Model PaymentGatewaySettings
- * The Xendit account CARES collects donations into, as the director enters it in
- * the portal's Payments module. One row — every donor pays into the same account.
- * 
- * The secrets are held as AES-256-GCM ciphertext (see `secret-cipher-utils.ts`) and
- * are never sent back to a client: the portal only ever sees `secret_key_last4` and
- * the `*_set` flags, which is enough to say "a key is saved, and it ends in 1a2b".
+ * Single row. Secrets are AES-256-GCM ciphertext (`secret-cipher-utils.ts`), never sent to clients; only `secret_key_last4` and `*_set` flags.
  */
 export type PaymentGatewaySettings = Prisma.PaymentGatewaySettingsModel
 /**
  * Model PaymentMethodSetting
- * One donor-facing payment channel. A channel the director has not enabled is not
- * offered in the app and is refused by the checkout endpoint, so hiding it in the
- * portal and blocking it on the server are one decision.
+ * Disabled channels are hidden in the app and refused at checkout.
  */
 export type PaymentMethodSetting = Prisma.PaymentMethodSettingModel

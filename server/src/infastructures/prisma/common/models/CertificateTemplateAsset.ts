@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model CertificateTemplateAsset
- * A file a director imported onto a sheet. The bytes live in the private S3 bucket,
- * so `design` references the row by id and the portal reads the bytes back through
- * `GET /v1/certificate-templates/:id/assets/:assetId` — an `<img src>` pointed at the
- * stored object URL would render broken.
+ * Private bucket: `design` references the row id and bytes go through `GET /v1/certificate-templates/:id/assets/:assetId`.
  */
 export type CertificateTemplateAssetModel = runtime.Types.Result.DefaultSelection<Prisma.$CertificateTemplateAssetPayload>
 
@@ -646,7 +643,7 @@ export type $CertificateTemplateAssetPayload<ExtArgs extends runtime.Types.Exten
     certificate_template_id: string
     kind: $Enums.CertificateAssetKind
     /**
-     * S3 object key, not a URL — the bucket and region are configuration.
+     * Object key, not a URL; bucket and region are configuration.
      */
     storage_key: string
     file_name: string

@@ -14,8 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model AssistanceRequest
- * Assistance a beneficiary asked for from the app (food pack, medicine, …).
- * The stage timestamps drive the progress trail the app draws.
+ * Stage timestamps drive the app's progress trail.
  */
 export type AssistanceRequestModel = runtime.Types.Result.DefaultSelection<Prisma.$AssistanceRequestPayload>
 
@@ -1387,12 +1386,12 @@ export type $AssistanceRequestPayload<ExtArgs extends runtime.Types.Extensions.I
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     assistance_request_id: string
     /**
-     * Sequential tracking number; the app renders it as `CARES-AR-2026-0007`.
+     * Rendered as `CARES-AR-2026-0007`.
      */
     reference_number: number
     user_id: string
     /**
-     * What is needed — the picked option or what the beneficiary typed.
+     * The picked option or typed text.
      */
     title: string
     category: $Enums.AssistanceCategory
@@ -1400,35 +1399,31 @@ export type $AssistanceRequestPayload<ExtArgs extends runtime.Types.Extensions.I
     urgency: $Enums.AssistanceUrgency
     household_size: number
     /**
-     * Where the assistance is needed, pinned by the beneficiary on the map.
-     * Both are set together or both are null.
+     * Set together with longitude, or both null.
      */
     location_latitude: number | null
     location_longitude: number | null
-    /**
-     * Landmark or address details typed beside the pin.
-     */
     location_details: string | null
     status: $Enums.AssistanceRequestStatus
     assessment_status: $Enums.AssistanceAssessmentStatus
     /**
-     * The needs assessment visit — scheduled or held.
+     * Scheduled or held.
      */
     assessment_date: Date | null
     assigned_organization: string | null
     /**
-     * What is being released, filled in by staff once it is decided.
+     * Filled by staff once decided.
      */
     items: string[]
     /**
-     * Staff note shown under the status; the app falls back to a stock line.
+     * The app falls back to a stock line.
      */
     status_note: string | null
     screened_at: Date | null
     decided_at: Date | null
     released_at: Date | null
     /**
-     * Set when the beneficiary withdraws the request themselves.
+     * Withdrawn by the beneficiary.
      */
     cancelled_at: Date | null
     cancel_reason: string | null

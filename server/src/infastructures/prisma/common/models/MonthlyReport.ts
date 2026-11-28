@@ -14,10 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model MonthlyReport
- * One coordinator submission for one reporting month. The submitter's name, email and
- * post are snapshotted beside the account: a report already decided on must keep
- * reading the way it read on the day, even if the coordinator is renamed or moves
- * college.
+ * Submitter details snapshotted so decided reports read as they did.
  */
 export type MonthlyReportModel = runtime.Types.Result.DefaultSelection<Prisma.$MonthlyReportPayload>
 
@@ -1980,12 +1977,12 @@ export type $MonthlyReportPayload<ExtArgs extends runtime.Types.Extensions.Inter
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     monthly_report_id: string
     /**
-     * Tracking number both sides quote, e.g. `MR-2026-014`.
+     * e.g. `MR-2026-014`.
      */
     reference: string
     title: string
     /**
-     * Reporting month as `YYYY-MM` — the period filter and the grouping key.
+     * `YYYY-MM`; filter and grouping key.
      */
     period: string
     department: $Enums.ReportDepartment
@@ -2002,16 +1999,16 @@ export type $MonthlyReportPayload<ExtArgs extends runtime.Types.Extensions.Inter
     submitted_at: Date
     reviewer_user_id: string | null
     /**
-     * Snapshot of the deciding director, shown on the row without a join.
+     * Snapshot, no join.
      */
     reviewer_name: string | null
     decided_at: Date | null
     /**
-     * Latest decision note — the only thing a returned report gives the coordinator.
+     * Latest; all a returned report gives the coordinator.
      */
     decision_note: string | null
     /**
-     * The director's tray this sits in. Null means it is filed under its college.
+     * Null = filed under its college.
      */
     folder_id: string | null
     createdAt: Date

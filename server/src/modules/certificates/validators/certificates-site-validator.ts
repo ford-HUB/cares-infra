@@ -8,6 +8,13 @@ export const CertificateRecipientResponseSchema = z.object({
   hours_rendered: z.number(),
   issued_at: z.iso.datetime(),
   claimed_at: z.iso.datetime().nullable(),
+  fill: z.object({
+    recipient: z.string(),
+    event: z.string(),
+    date: z.string(),
+    hours: z.string(),
+    organization: z.string(),
+  }),
 });
 
 export const CertificateRecipientListResponseSchema = z.array(

@@ -219,9 +219,12 @@ export function SystemNoticesPage() {
         announcement={editingNotice}
         saving={busyId === 'new-announcement'}
         onClose={() => setEditingNotice(null)}
-        onSubmit={(draft) => {
-          void saveNotice(null, draft).then(() => setEditingNotice(null))
-        }}
+        onSubmit={(draft) =>
+          saveNotice(null, draft).then((saved) => {
+            setEditingNotice(null)
+            return saved
+          })
+        }
       />
     </ContentShell>
   )

@@ -14,8 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model RolePermissionDefault
- * Baseline rights every user of a role inherits. Keyed by `RoleType` rather than
- * `role_id` because `Role` has no unique constraint on `type` — see the admin seeder.
+ * Keyed by `RoleType`, not `role_id`: `Role.type` isn't unique.
  */
 export type RolePermissionDefaultModel = runtime.Types.Result.DefaultSelection<Prisma.$RolePermissionDefaultPayload>
 
