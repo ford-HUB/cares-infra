@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show HandshakeException, Platform, SocketException;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
+import 'package:mobile/core/constants/app_copy.dart';
 import 'package:mobile/core/services/auth_session.dart';
 
 class ApiException implements Exception {
@@ -45,6 +48,23 @@ class ApiClient {
     }
     return Uri.parse('$baseUrl$normalizedPath');
   }
+
+  static const Duration pingTimeout = Duration(seconds: 5);
+
+  /// Liveness ping against the unversioned `/health` route; false when the
+  /// server cannot be reached (offline, DNS, server down, timeout).
+  Future<bool> ping() async {
+    try {
+      await _client.get(Uri.parse('$baseUrl/health')).timeout(pingTimeout);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// True for the [ApiException] thrown when a request got no answer at all.
+  static bool isNetworkError(Object error) =>
+      error is ApiException && error.message == AppCopy.networkError;
 
   Future<Map<String, dynamic>> getJson(
     String path, {
@@ -204,11 +224,12 @@ class ApiClient {
     } on ApiException {
       rethrow;
     } catch (e) {
-      throw ApiException(
-        'Cannot reach API at ${uri(path)}. '
-        'On a physical device use your PC LAN IP in DEVELOPMENT_ORIGIN (not 10.0.2.2). '
-        'Details: $e',
-      );
+      // Details stay in the debug log; users get one plain line.
+      debugPrint('API ${uri(path)} failed: $e');
+      if (_isNetworkFailure(e)) {
+        throw ApiException(AppCopy.networkError);
+      }
+      throw ApiException(AppCopy.unexpectedServerResponse);
     }
   }
 
@@ -273,3 +294,11 @@ class ApiClient {
     };
   }
 }
+
+/// No answer at all: no route, DNS failure, refused/reset socket, TLS failure,
+/// or the request timed out.
+bool _isNetworkFailure(Object error) =>
+    error is SocketException ||
+    error is TimeoutException ||
+    error is HandshakeException ||
+    error is http.ClientException;

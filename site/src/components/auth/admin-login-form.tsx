@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils'
 import { AuthModalHeader } from './ui/auth-modal-header'
 import { modalReveal } from './ui/modal-reveal'
 import { ForgotPasswordModal } from './ui/forgot-password-modal'
+import { SessionEndedNotice } from './ui/session-ended-notice'
+import { ConnectionNotice } from './ui/connection-notice'
 
 interface AdminLoginFormProps {
   form: UseFormReturn<AdminLoginFormValues>
@@ -13,6 +15,12 @@ interface AdminLoginFormProps {
   loading: boolean
   checking: boolean
   onRequestAccess: () => void
+  /** Set only when the previous session was ended by the server. */
+  sessionEndedNotice: string | null
+  onDismissSessionEndedNotice: () => void
+  /** The server ping got no answer. */
+  offline: boolean
+  onRetryConnection: () => void
 }
 
 const INPUT_CLASS =
@@ -33,6 +41,10 @@ export function AdminLoginForm({
   loading,
   checking,
   onRequestAccess,
+  sessionEndedNotice,
+  onDismissSessionEndedNotice,
+  offline,
+  onRetryConnection,
 }: AdminLoginFormProps) {
   const [forgotOpen, setForgotOpen] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -49,6 +61,15 @@ export function AdminLoginForm({
           description="Sign in to manage programs, events, and university outreach."
           dividerLabel="Portal sign-in"
         />
+
+        {offline && <ConnectionNotice onRetry={onRetryConnection} />}
+
+        {sessionEndedNotice && (
+          <SessionEndedNotice
+            message={sessionEndedNotice}
+            onDismiss={onDismissSessionEndedNotice}
+          />
+        )}
 
         <form onSubmit={onSubmit} className="flex flex-col gap-3">
           <div {...modalReveal(3)}>

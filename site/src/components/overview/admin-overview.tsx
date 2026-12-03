@@ -17,6 +17,7 @@ import type { AdminOverviewData } from '../../types/overview'
 import { ResidentialNeedsModuleCard } from '../residential-needs/residential-needs-module-card'
 import { ChartFigure } from '../statistics/ui/chart-card'
 import { CompositionDonut } from './ui/composition-donut'
+import { LiveEventsCard } from './ui/live-events-card'
 import { RateGauge } from './ui/rate-gauge'
 import { RecentActivityChart } from './ui/recent-activity-chart'
 import { SegmentedTotalChart } from './ui/segmented-total-chart'
@@ -24,7 +25,7 @@ import type { OverviewSlice } from './ui/overview-slice'
 
 interface AdminOverviewProps {
   overview: AdminOverviewData
-  /** Adds the residential-needs band above the charts. */
+  /** Adds the live-events and residential-needs bands above the charts. */
   isDirector: boolean
 }
 
@@ -54,6 +55,8 @@ export function AdminOverview({ overview, isDirector }: AdminOverviewProps) {
 
   return (
     <>
+      {isDirector && <LiveEventsCard events={overview.liveEvents} scopeLabel="All departments'" />}
+
       {isDirector && (
         <div className="mb-4">
           <ResidentialNeedsModuleCard />

@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import { useState } from 'react'
 import type { useProvisionUserForm } from '../../../hooks/use-provision-user-form'
 import { IssuedCredentialsPanel } from './issued-credentials-panel'
@@ -86,8 +86,10 @@ export function AddUserModal({ open, onClose, ...provision }: AddUserModalProps)
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-lg bg-[var(--cares-primary)] px-4 py-2 text-sm text-white hover:opacity-90 disabled:opacity-50"
+                aria-busy={submitting}
+                className="inline-flex items-center gap-2 rounded-lg bg-[var(--cares-primary)] px-4 py-2 text-sm text-white hover:opacity-90 disabled:opacity-50"
               >
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
                 {submitting ? 'Creating…' : 'Create account'}
               </button>
             </footer>

@@ -217,6 +217,15 @@ export class CertificatesRepository {
     });
   }
 
+  /** Public verification lookup; the caller checks the code suffix. */
+  async findByCertificateNumber(
+    certificateNumber: string,
+  ): Promise<IssuedCertificateRow | null> {
+    return this.prisma.issuedCertificate.findUnique({
+      where: { certificate_number: certificateNumber },
+    });
+  }
+
   async findByIdForUser(
     id: string,
     userId: string,

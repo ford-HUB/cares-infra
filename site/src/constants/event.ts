@@ -98,6 +98,42 @@ export function isEventInDepartment(
 export const EVENT_IMAGE_MAX_COUNT = 3
 export const EVENT_IMAGE_MAX_BYTES = 3 * 1024 * 1024
 
+/** `datetime-local` value for midnight today: the earliest a start/end may be picked. */
+export function todayDatetimeLocalMin(): string {
+  return dayjs().startOf('day').format('YYYY-MM-DDTHH:mm')
+}
+
+/** True when the value falls on a day before today (local clock). */
+export function isBeforeToday(value: string): boolean {
+  const date = dayjs(value)
+  return date.isValid() && date.isBefore(dayjs().startOf('day'))
+}
+
+/** Status can lag the clock until the server sweep runs, so the end time also counts. */
+export function isEventCompleted(event: { status: EventStatus; event_ended: string }): boolean {
+  if (event.status === 'Completed') return true
+  return event.status !== 'Cancelled' && dayjs(event.event_ended).isBefore(dayjs())
+}
+
+/** Closed (completed or cancelled) events stay in the main list this long; matches the server. */
+export const HOUSEKEEPING_BUFFER_DAYS = 3
+
+/** The server dates it; past that moment the event is listed only under Housekeeping. */
+export function isInHousekeeping(event: { housekeeping_at?: string | null }): boolean {
+  return Boolean(event.housekeeping_at) && !dayjs(event.housekeeping_at).isAfter(dayjs())
+}
+
+/** Joins a parent and its sub item into the event's saved organizer text. */
+export const ORGANIZER_SEPARATOR = ' - '
+
+/** Matches the server; parent + sub item must fit the 255-character organizer text. */
+export const ORGANIZER_NAME_MAX = 120
+
+/** e.g. `Computer Science - Juan Dela Cruz`, or the parent alone. */
+export function organizerLabel(parent: string, child?: string): string {
+  return child ? `${parent}${ORGANIZER_SEPARATOR}${child}` : parent
+}
+
 const MINUTES_PER_HOUR = 60
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 const EVENT_DATETIME_FORMAT = 'MMM D, YYYY · h:mm A'

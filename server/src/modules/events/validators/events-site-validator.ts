@@ -274,9 +274,45 @@ export const EventResponseSchema = z.object({
   area_sqm: z.number().nullable(),
   marker_lat: z.number().nullable(),
   marker_lng: z.number().nullable(),
+  /** End of a completed event or the cancellation; null while it is still open. */
+  closed_at: z.string().nullable(),
+  /** `closed_at` + the buffer: from then on it is listed only under housekeeping. */
+  housekeeping_at: z.string().nullable(),
 });
 
 export const EventListResponseSchema = z.array(EventResponseSchema);
+
+/** Final, read-only record of a completed event; counts only, no personal data. */
+export const EventRecordResponseSchema = z.object({
+  event_id: z.number().int(),
+  status: z.enum(['Upcoming', 'Ongoing', 'Completed', 'Cancelled']),
+  /** False while the event can still change; the portal shows the record only once true. */
+  locked: z.boolean(),
+  completed_at: z.iso.datetime(),
+  closed_at: z.iso.datetime().nullable(),
+  housekeeping_at: z.iso.datetime().nullable(),
+  last_updated_at: z.iso.datetime(),
+  attendance: z.object({
+    registered: z.number().int(),
+    attended: z.number().int(),
+    absent: z.number().int(),
+    unresolved: z.number().int(),
+    hours_rendered: z.number(),
+  }),
+  certificates: z.object({
+    issued: z.number().int(),
+    claimed: z.number().int(),
+  }),
+  donations: z.object({
+    confirmed: z.number().int(),
+    funds_total: z.number().int(),
+    goods_items: z.number().int(),
+  }),
+  evaluations: z.object({
+    submitted: z.number().int(),
+    average_rating: z.number().nullable(),
+  }),
+});
 
 export const DeleteEventResponseSchema = z.object({
   deleted: z.boolean(),

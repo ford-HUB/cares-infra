@@ -1,6 +1,7 @@
 import { Bell, Network } from 'lucide-react'
 import { settingsNavItems } from './settings-nav'
 import {
+  ADMIN_ANNUAL_REPORT_PATH,
   ADMIN_CHAT_PATH,
   ADMIN_DEPARTMENT_FILES_PATH,
   ADMIN_EVALUATION_ANSWERS_PATH,
@@ -124,6 +125,10 @@ export const PORTAL_SEARCH_ROUTE_META: Record<string, PortalSearchRouteMeta> = {
   [ADMIN_DEPARTMENT_FILES_PATH]: {
     description: "Your department's filed monthly reports",
     keywords: ['reports', 'department', 'files', 'monthly'],
+  },
+  [ADMIN_ANNUAL_REPORT_PATH]: {
+    description: 'The year in review, generated from live data and approved monthly reports',
+    keywords: ['annual', 'yearly', 'year end', 'report', 'summary', 'pdf'],
   },
   [ADMIN_EVALUATION_QUESTIONNAIRE_PATH]: {
     description: 'Write post-event evaluation questions',

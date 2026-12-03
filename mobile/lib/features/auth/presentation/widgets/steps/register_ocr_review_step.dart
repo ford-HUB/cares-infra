@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile/core/utils/phone_number_format.dart';
 import 'package:mobile/features/auth/presentation/utils/conflict_focus.dart';
 import 'package:flutter/services.dart';
+import 'package:mobile/core/constants/app_copy.dart';
 import 'package:mobile/core/constants/partner_barangays.dart';
 import 'package:mobile/core/constants/uclm_departments.dart';
 import 'package:mobile/core/theme/app_theme.dart';
@@ -35,6 +36,7 @@ class RegisterOcrReviewStep extends StatefulWidget {
     this.extractErrorMessage,
     this.extractionFlags = const [],
     this.onRetry,
+    this.onManualEntry,
     this.manualEntry = false,
     this.manualRegistration = false,
     this.unclearIdPhoto = false,
@@ -55,6 +57,10 @@ class RegisterOcrReviewStep extends StatefulWidget {
 
   final List<IdFieldFlag> extractionFlags;
   final VoidCallback? onRetry;
+
+  /// Offered when the ID can't be read: switches to typed-in details that a
+  /// director checks. Null where no manual path exists.
+  final VoidCallback? onManualEntry;
   final ValueChanged<RegisterOcrSample> onChanged;
 
   /// Alumni/partner-barangay IDs aren't scanned, so the copy asks for details
@@ -146,6 +152,9 @@ class _RegisterOcrReviewStepState extends State<RegisterOcrReviewStep> {
 
   /// Locked once scanned; only a rescan can change it.
   bool _idNumberVerified = false;
+
+  /// The registrant overrode a locked ID number to correct a misread.
+  bool _idNumberOverridden = false;
 
   bool _unclearNoticeShown = false;
 
@@ -304,6 +313,7 @@ class _RegisterOcrReviewStepState extends State<RegisterOcrReviewStep> {
           : idNumber,
     );
     // Lock only a number both scans agree on; a flagged one may be misread.
+    _idNumberOverridden = false;
     _idNumberVerified =
         !widget.unclearIdPhoto &&
         enriched.idNumber.trim().isNotEmpty &&
@@ -339,6 +349,21 @@ class _RegisterOcrReviewStepState extends State<RegisterOcrReviewStep> {
     _selectedYearLevel = yearOptions.contains(enriched.yearLevelName)
         ? enriched.yearLevelName
         : null;
+  }
+
+  /// A conflict from the server means the read number belongs to someone else,
+  /// so it can't stay locked.
+  bool get _idNumberLocked =>
+      _idNumberVerified && !_idNumberOverridden && widget.idNumberError == null;
+
+  void _overrideIdNumber() {
+    setState(() => _idNumberOverridden = true);
+    _idNumberFocus.requestFocus();
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text(AppCopy.idNumberOverrideNotice)),
+      );
   }
 
   void _dismissKeyboard() {
@@ -506,9 +531,12 @@ class _RegisterOcrReviewStepState extends State<RegisterOcrReviewStep> {
     }
 
     if (widget.extractFailed) {
-      return SizedBox(
-        width: double.infinity,
-        height: MediaQuery.sizeOf(context).height * 0.5,
+      // A floor, not a fixed height: the manual-entry offer adds rows.
+      return ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: double.infinity,
+          minHeight: MediaQuery.sizeOf(context).height * 0.5,
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -538,6 +566,30 @@ class _RegisterOcrReviewStepState extends State<RegisterOcrReviewStep> {
                 icon: const Icon(Icons.refresh_rounded),
                 label: const Text('Retry'),
               ),
+            if (widget.onManualEntry != null) ...[
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  AppCopy.idExtractManualHint,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                key: const ValueKey('id-extract-manual'),
+                onPressed: widget.onManualEntry,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                ),
+                icon: const Icon(Icons.edit_note_rounded),
+                label: const Text(AppCopy.idExtractManualCta),
+              ),
+            ],
           ],
         ),
       );
@@ -750,7 +802,19 @@ class _RegisterOcrReviewStepState extends State<RegisterOcrReviewStep> {
                 focusNode: _idNumberFocus,
                 inputFormatters: _idNumberInputFormatters,
                 errorText: widget.idNumberError,
-                readOnly: _idNumberVerified,
+                readOnly: _idNumberLocked,
+                suffixIcon: _idNumberLocked
+                    ? IconButton(
+                        key: const ValueKey('id-number-override'),
+                        tooltip: AppCopy.idNumberOverrideTooltip,
+                        icon: const Icon(
+                          Icons.edit_outlined,
+                          size: 22,
+                          color: AppColors.primary,
+                        ),
+                        onPressed: _overrideIdNumber,
+                      )
+                    : null,
                 onChanged: (_) => _notifyParent(),
               ),
               const SizedBox(height: 14),

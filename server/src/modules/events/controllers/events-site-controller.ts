@@ -30,6 +30,7 @@ import { RequirePermission } from 'src/shared/decorators/require-permission-deco
 import type {
   CreateEventDto,
   EventDto,
+  EventRecordDto,
   UpdateDonationsDto,
   UpdateEventDto,
 } from '../dto/events-site-dto';
@@ -42,6 +43,7 @@ import {
   EventIdParamSchema,
   EventImageIndexParamSchema,
   EventListResponseSchema,
+  EventRecordResponseSchema,
   EventResponseSchema,
   UpdateDonationsSchema,
   UpdateEventSchema,
@@ -64,6 +66,17 @@ export class EventsSiteController {
   @ZSerialize(EventListResponseSchema)
   async listEvents(): Promise<EventDto[]> {
     return this.eventsSiteService.listEvents();
+  }
+
+  /** Read-only housekeeping record of a completed event. */
+  @Get(':id/record')
+  @RequirePermission(PermissionKey.EVENTS_VIEW)
+  @ResponseMessage('Event record')
+  @ZSerialize(EventRecordResponseSchema)
+  async getEventRecord(
+    @ZParam('id', EventIdParamSchema) id: number,
+  ): Promise<EventRecordDto> {
+    return this.eventsSiteService.getEventRecord(id);
   }
 
   /** Private bucket, so streamed here; also used by every mobile role. */

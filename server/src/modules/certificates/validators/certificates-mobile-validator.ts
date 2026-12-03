@@ -47,6 +47,10 @@ export const IssuedDesignResponseSchema = CertificateDesignSchema.omit({
 export const IssuedCertificateResponseSchema = z.object({
   id: z.string(),
   certificate_number: z.string(),
+  /** Printed under the QR; `CERT-YYYY-NNNNNN-XXXXXXXX`. */
+  verification_code: z.string(),
+  /** What the QR encodes: the public verification page. */
+  verification_url: z.string(),
   deployment_id: z.string(),
   event_id: z.number().int(),
   template_name: z.string(),

@@ -8,7 +8,7 @@ import {
   type EventStatusFilter,
   type EventTimeFilter,
 } from '../../constants/event-filters'
-import { isEventInDepartment } from '../../constants/event'
+import { isEventInDepartment, isInHousekeeping } from '../../constants/event'
 import type { EventSortKey } from '../../constants/manage-events'
 import { PORTAL_PERMISSION } from '../../constants/portal-permissions'
 import { ContentShell } from '../portal/ui/content-shell'
@@ -24,6 +24,7 @@ import { EventDetailModal, formatEventRow } from './modals/event-detail-modal'
 import { EventFormModal } from './modals/event-form-modal'
 import { EventActionsMenu } from './ui/event-actions-menu'
 import { ManageEventsTable } from './ui/manage-events-table'
+import { ManageEventsTabs, type ManageEventsTab } from './ui/manage-events-tabs'
 import { ManageEventsToolbar } from './ui/manage-events-toolbar'
 
 interface ActionMenuState {
@@ -64,6 +65,7 @@ export function ManageEvents() {
     direction: 'asc' | 'desc'
   }>({ key: null, direction: 'asc' })
   const [page, setPage] = useState(1)
+  const [tab, setTab] = useState<ManageEventsTab>('events')
 
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [editRow, setEditRow] = useState<EventTableRow | null>(null)
@@ -87,13 +89,26 @@ export function ManageEvents() {
   const allRows = useMemo(() => events.map(formatEventRow), [events])
 
   /** Scoped here, not in the table, so every consumer (types, counts, actions, modals) sees only this college. */
-  const rows = useMemo(() => {
+  const scopedRows = useMemo(() => {
     if (!isCoordinator) return allRows
     const scope = profileDepartment?.trim() ?? ''
     // No profile yet means no scope; showing every college meanwhile would leak.
     if (!scope) return []
     return allRows.filter((row) => isEventInDepartment(row.department, scope))
   }, [allRows, isCoordinator, profileDepartment])
+
+  /** Closed events past the buffer leave the main list for the Housekeeping tab. */
+  const housekeepingRows = useMemo(
+    () => scopedRows.filter((row) => isInHousekeeping(row.rawEvent)),
+    [scopedRows],
+  )
+  const rows = useMemo(
+    () =>
+      tab === 'housekeeping'
+        ? housekeepingRows
+        : scopedRows.filter((row) => !isInHousekeeping(row.rawEvent)),
+    [scopedRows, housekeepingRows, tab],
+  )
 
   const eventTypes = useMemo(() => [...new Set(rows.map((e) => e.type))].sort(), [rows])
 
@@ -218,6 +233,17 @@ export function ManageEvents() {
 
   return (
     <ContentShell variant="full" className="flex h-full flex-col">
+      <ManageEventsTabs
+        tab={tab}
+        eventsCount={scopedRows.length - housekeepingRows.length}
+        housekeepingCount={housekeepingRows.length}
+        initialized={initialized && (!isCoordinator || profileInitialized)}
+        onChange={(next) => {
+          setTab(next)
+          setPage(1)
+          setActionMenu(null)
+        }}
+      />
       <ManageEventsToolbar
         search={searchTerm}
         time={timeFilter}
@@ -241,8 +267,8 @@ export function ManageEvents() {
           setPage(1)
         }}
         onExport={handleExport}
-        onCreate={canCreate ? () => setShowCreateModal(true) : undefined}
-        createSuspension={createSuspension}
+        onCreate={canCreate && tab === 'events' ? () => setShowCreateModal(true) : undefined}
+        createSuspension={tab === 'events' ? createSuspension : undefined}
       />
 
       {error && (
@@ -267,7 +293,7 @@ export function ManageEvents() {
           clearFilters()
           setPage(1)
         }}
-        onCreate={canCreate ? () => setShowCreateModal(true) : undefined}
+        onCreate={canCreate && tab === 'events' ? () => setShowCreateModal(true) : undefined}
       />
 
       {actionMenu && activeMenuEvent && (

@@ -12,6 +12,9 @@ import type {
 
 export type StatisticsScope = string | null
 
+/** Bumped per request; a response from an older filter set is dropped, not shown. */
+let latestRequest = 0
+
 interface DepartmentStatisticsState {
   statistics: DepartmentStatistics | null
   range: StatisticsRange
@@ -25,22 +28,30 @@ interface DepartmentStatisticsState {
   setRange: (scope: StatisticsScope, range: StatisticsRange) => Promise<void>
   setCategory: (scope: StatisticsScope, category: string) => Promise<void>
   setDepartmentFilter: (department: string) => void
+  /** Drops the cached page so the next account never sees the previous one's numbers. */
+  reset: () => void
 }
+
+const INITIAL_STATE = {
+  statistics: null,
+  range: STATISTICS_DEFAULT_RANGE,
+  category: STATISTICS_CATEGORY_ALL,
+  departmentFilter: STATISTICS_DEPARTMENT_ALL,
+  loading: false,
+  initialized: false,
+  error: null,
+} satisfies Partial<DepartmentStatisticsState>
 
 export const useDepartmentStatisticsStore = create<DepartmentStatisticsState>(
   (set, get) => ({
-    statistics: null,
-    range: STATISTICS_DEFAULT_RANGE,
-    category: STATISTICS_CATEGORY_ALL,
-    departmentFilter: STATISTICS_DEPARTMENT_ALL,
-    loading: false,
-    initialized: false,
-    error: null,
+    ...INITIAL_STATE,
 
     fetchStatistics: async (scope) => {
       const { range, category } = get()
+      const request = ++latestRequest
       set({ loading: true, error: null })
       const res = await getDepartmentStatistics(scope, { range, category })
+      if (request !== latestRequest) return
       if (res.success && res.data) {
         set({ statistics: res.data, loading: false, initialized: true })
       } else {
@@ -63,5 +74,10 @@ export const useDepartmentStatisticsStore = create<DepartmentStatisticsState>(
     },
 
     setDepartmentFilter: (department) => set({ departmentFilter: department }),
+
+    reset: () => {
+      latestRequest += 1
+      set(INITIAL_STATE)
+    },
   }),
 )

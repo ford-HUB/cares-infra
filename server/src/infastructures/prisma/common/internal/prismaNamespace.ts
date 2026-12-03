@@ -405,6 +405,7 @@ export const ModelName = {
   Interest: 'Interest',
   UserInterest: 'UserInterest',
   Event: 'Event',
+  EventOrganizer: 'EventOrganizer',
   EventAttendance: 'EventAttendance',
   EventLocationPing: 'EventLocationPing',
   Conversation: 'Conversation',
@@ -456,7 +457,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "residencyDocument" | "userRoleAvatar" | "userSchoolInfo" | "department" | "major" | "yearLevel" | "userVerification" | "userBiometric" | "role" | "rolePermissionDefault" | "userPermissionOverride" | "userActionSuspension" | "blockedIp" | "securityPolicy" | "loginActivity" | "oAuthIdentity" | "gmailConnection" | "interest" | "userInterest" | "event" | "eventAttendance" | "eventLocationPing" | "conversation" | "conversationParticipant" | "chatMessage" | "chatAttachment" | "supportTicket" | "supportTicketReply" | "certificateTemplate" | "certificateTemplateSignatory" | "certificateTemplateAsset" | "certificateDeployment" | "issuedCertificate" | "monthlyReportFolder" | "monthlyReport" | "monthlyReportDocument" | "monthlyReportTrailEntry" | "announcement" | "notification" | "evaluationForm" | "evaluationAssignment" | "rankingSettings" | "evaluationResponse" | "userRequest" | "userRequestTrailEntry" | "needsAssessment" | "assistanceRequest" | "assistanceRequestAttachment" | "donation" | "donationTrailEntry" | "auditLog" | "account" | "donationPayment" | "paymentWebhookEvent" | "paymentGatewaySettings" | "paymentMethodSetting"
+    modelProps: "user" | "residencyDocument" | "userRoleAvatar" | "userSchoolInfo" | "department" | "major" | "yearLevel" | "userVerification" | "userBiometric" | "role" | "rolePermissionDefault" | "userPermissionOverride" | "userActionSuspension" | "blockedIp" | "securityPolicy" | "loginActivity" | "oAuthIdentity" | "gmailConnection" | "interest" | "userInterest" | "event" | "eventOrganizer" | "eventAttendance" | "eventLocationPing" | "conversation" | "conversationParticipant" | "chatMessage" | "chatAttachment" | "supportTicket" | "supportTicketReply" | "certificateTemplate" | "certificateTemplateSignatory" | "certificateTemplateAsset" | "certificateDeployment" | "issuedCertificate" | "monthlyReportFolder" | "monthlyReport" | "monthlyReportDocument" | "monthlyReportTrailEntry" | "announcement" | "notification" | "evaluationForm" | "evaluationAssignment" | "rankingSettings" | "evaluationResponse" | "userRequest" | "userRequestTrailEntry" | "needsAssessment" | "assistanceRequest" | "assistanceRequestAttachment" | "donation" | "donationTrailEntry" | "auditLog" | "account" | "donationPayment" | "paymentWebhookEvent" | "paymentGatewaySettings" | "paymentMethodSetting"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2011,6 +2012,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.EventCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.EventCountAggregateOutputType> | number
+        }
+      }
+    }
+    EventOrganizer: {
+      payload: Prisma.$EventOrganizerPayload<ExtArgs>
+      fields: Prisma.EventOrganizerFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.EventOrganizerFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventOrganizerPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.EventOrganizerFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventOrganizerPayload>
+        }
+        findFirst: {
+          args: Prisma.EventOrganizerFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventOrganizerPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.EventOrganizerFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventOrganizerPayload>
+        }
+        findMany: {
+          args: Prisma.EventOrganizerFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventOrganizerPayload>[]
+        }
+        create: {
+          args: Prisma.EventOrganizerCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventOrganizerPayload>
+        }
+        createMany: {
+          args: Prisma.EventOrganizerCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.EventOrganizerCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventOrganizerPayload>[]
+        }
+        delete: {
+          args: Prisma.EventOrganizerDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventOrganizerPayload>
+        }
+        update: {
+          args: Prisma.EventOrganizerUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventOrganizerPayload>
+        }
+        deleteMany: {
+          args: Prisma.EventOrganizerDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.EventOrganizerUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.EventOrganizerUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventOrganizerPayload>[]
+        }
+        upsert: {
+          args: Prisma.EventOrganizerUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventOrganizerPayload>
+        }
+        aggregate: {
+          args: Prisma.EventOrganizerAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateEventOrganizer>
+        }
+        groupBy: {
+          args: Prisma.EventOrganizerGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EventOrganizerGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.EventOrganizerCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EventOrganizerCountAggregateOutputType> | number
         }
       }
     }
@@ -5034,6 +5109,17 @@ export const EventScalarFieldEnum = {
 export type EventScalarFieldEnum = (typeof EventScalarFieldEnum)[keyof typeof EventScalarFieldEnum]
 
 
+export const EventOrganizerScalarFieldEnum = {
+  organizer_id: 'organizer_id',
+  name: 'name',
+  parent_id: 'parent_id',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EventOrganizerScalarFieldEnum = (typeof EventOrganizerScalarFieldEnum)[keyof typeof EventOrganizerScalarFieldEnum]
+
+
 export const EventAttendanceScalarFieldEnum = {
   event_attendance_id: 'event_attendance_id',
   event_id: 'event_id',
@@ -6711,6 +6797,7 @@ export type GlobalOmitConfig = {
   interest?: Prisma.InterestOmit
   userInterest?: Prisma.UserInterestOmit
   event?: Prisma.EventOmit
+  eventOrganizer?: Prisma.EventOrganizerOmit
   eventAttendance?: Prisma.EventAttendanceOmit
   eventLocationPing?: Prisma.EventLocationPingOmit
   conversation?: Prisma.ConversationOmit

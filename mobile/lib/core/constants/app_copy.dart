@@ -96,6 +96,23 @@ abstract final class AppCopy {
   static const String loginPasswordHint = 'Password';
   static const String loginForgotPassword = 'Forgot Password?';
   static const String loginSignIn = 'Sign In';
+  static const String sessionEndedTitle = 'You were signed out';
+  static const String sessionEndedFallback =
+      'Your session has ended — please sign in again.';
+  static const String sessionEndedDismiss = 'Dismiss';
+  static const String networkErrorTitle = 'No connection';
+  static const String networkError = 'Please check your internet connection.';
+  static const String networkRetry = 'Retry';
+  static const String unexpectedServerResponse =
+      'The server sent an unexpected response. Please try again.';
+  static const String idExtractManualHint =
+      'You can also type your details in yourself. A CARES director checks '
+      'them against your ID before your account opens.';
+  static const String idExtractManualCta = 'Enter Details Manually';
+  static const String idNumberOverrideTooltip = 'Correct the ID number';
+  static const String idNumberOverrideNotice =
+      'The ID number is open for correction. Type it exactly as printed on '
+      'your ID.';
   static const String loginDonorDivider = 'Donors continue with';
   static const String loginNoAccount = "Don't have an account? ";
   static const String loginRegister = 'Register';

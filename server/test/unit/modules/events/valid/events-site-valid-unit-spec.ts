@@ -64,8 +64,8 @@ import {
 
     { name: 'department at max', input: { ...VALID, department: 'a'.repeat(200) }, expected: 'PASS' },
     { name: 'specified_category at max', input: { ...VALID, specified_category: 'a'.repeat(200) }, expected: 'PASS' },
-    { name: 'end one minute after start', input: { ...VALID, event_ended: '2026-12-01T01:01:00.000Z' }, expected: 'PASS' },
-    { name: 'local date-times without an offset', input: { ...VALID, event_started: '2026-12-01T09:00', event_ended: '2026-12-01T13:00' }, expected: 'PASS' },
+    { name: 'end one minute after start', input: { ...VALID, event_ended: '2099-12-01T01:01:00.000Z' }, expected: 'PASS' },
+    { name: 'local date-times without an offset', input: { ...VALID, event_started: '2099-12-01T09:00', event_ended: '2099-12-01T13:00' }, expected: 'PASS' },
     { name: 'max_participants at min', input: { ...VALID, max_participants: 1 }, expected: 'PASS' },
     { name: 'max_participants at max', input: { ...VALID, max_participants: 10000 }, expected: 'PASS' },
     { name: 'max_participants as form text', input: { ...VALID, max_participants: '50' }, expected: 'PASS' },

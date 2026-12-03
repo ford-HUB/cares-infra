@@ -6,6 +6,7 @@ import '../../data/certificate_service.dart';
 import '../utils/certificate_palette.dart';
 import 'certificate_frame_ornament.dart';
 import 'certificate_seal_mark.dart';
+import 'certificate_verification_mark.dart';
 
 /// Portal type sizes are points on an 11in sheet; converted to a fraction of
 /// the drawn width.
@@ -108,6 +109,17 @@ class _DesignedSheet extends StatelessWidget {
             for (final id in _elementOrder)
               if (_visible(id)) _placedElement(id),
             for (final image in inFront) _placedImage(image, service),
+            if (certificate.verificationUrl.isNotEmpty)
+              Positioned(
+                right: width * 0.035,
+                bottom: height * 0.035,
+                child: CertificateVerificationMark(
+                  url: certificate.verificationUrl,
+                  code: certificate.verificationCode,
+                  recipientName: certificate.recipientName,
+                  sheetWidth: width,
+                ),
+              ),
           ],
         ),
       ),
@@ -426,7 +438,7 @@ class _FallbackSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = certificatePalette(certificate.accent);
-    return Container(
+    final sheet = Container(
       padding: EdgeInsets.all(width * 0.06),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -463,6 +475,22 @@ class _FallbackSheet extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (certificate.verificationUrl.isEmpty) return sheet;
+    return Stack(
+      children: [
+        Positioned.fill(child: sheet),
+        Positioned(
+          right: width * 0.035,
+          bottom: width * 0.03,
+          child: CertificateVerificationMark(
+            url: certificate.verificationUrl,
+            code: certificate.verificationCode,
+            recipientName: certificate.recipientName,
+            sheetWidth: width,
+          ),
+        ),
+      ],
     );
   }
 }

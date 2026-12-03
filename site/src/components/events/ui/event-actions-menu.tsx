@@ -1,5 +1,6 @@
-import { Ban, Edit2, Eye, Trash2 } from 'lucide-react'
+import { Ban, Edit2, Eye, Lock, Trash2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { isEventCompleted, isInHousekeeping } from '../../../constants/event'
 import type { SessionSuspension } from '../../../types/access-control'
 import type { EventTableRow } from '../../../types/event'
 import { LockedMenuItem } from '../../portal/ui/locked-action'
@@ -89,13 +90,19 @@ export function EventActionsMenu({
 
     keyEvent.preventDefault()
     const items = Array.from(
-      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [],
+      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [],
     )
     if (items.length === 0) return
     const current = items.indexOf(document.activeElement as HTMLButtonElement)
     const step = keyEvent.key === 'ArrowDown' ? 1 : -1
     items[(current + step + items.length) % items.length].focus()
   }
+
+  // Completed and housekept events are read-only: no edit, no cancel.
+  const completed = isEventCompleted(event.rawEvent)
+  const housekept = isInHousekeeping(event.rawEvent)
+  const locked = completed || housekept
+  const lockedNote = housekept ? 'Housekeeping · read-only' : 'Completed · read-only'
 
   const run = (action: (event: EventTableRow) => void) => () => {
     onClose()
@@ -129,7 +136,22 @@ export function EventActionsMenu({
         View details
       </button>
 
-      {updateSuspension ? (
+      {locked && (onEdit || updateSuspension) ? (
+        <button
+          type="button"
+          role="menuitem"
+          disabled
+          aria-disabled="true"
+          title={`${housekept ? 'Events in housekeeping' : 'Completed events'} can no longer be edited`}
+          className={`${itemClass} cursor-not-allowed text-gray-400 hover:bg-transparent`}
+        >
+          <Lock className="h-4 w-4" />
+          <span className="flex flex-col">
+            Edit event
+            <span className="text-[11px] text-gray-400">{lockedNote}</span>
+          </span>
+        </button>
+      ) : updateSuspension ? (
         <LockedMenuItem suspension={updateSuspension} icon={Edit2} label="Edit event" />
       ) : (
         onEdit && (
@@ -145,11 +167,11 @@ export function EventActionsMenu({
         )
       )}
 
-      {updateSuspension && event.status !== 'Cancelled' && (
+      {updateSuspension && !completed && event.status !== 'Cancelled' && (
         <LockedMenuItem suspension={updateSuspension} icon={Ban} label="Cancel event" />
       )}
 
-      {!updateSuspension && onCancel && event.status !== 'Cancelled' && (
+      {!updateSuspension && onCancel && !completed && event.status !== 'Cancelled' && (
         <button
           type="button"
           role="menuitem"

@@ -123,13 +123,37 @@ class _EventRouteMapScreenState extends State<EventRouteMapScreen> {
     }
   }
 
+  /// Closest the camera may get when fitting; also caps manual pinch zoom.
+  static const _maxZoom = 19.0;
+  static const _fitMaxZoom = 18.0;
+
+  /// Below this span (≈ 20 m) the bounds are effectively a point.
+  static const _minFitSpanDegrees = 0.0002;
+
   void _fitRoute() {
     final route = _route;
     if (route == null || !mounted) return;
+
+    final bounds = LatLngBounds.fromPoints([
+      ...route.points,
+      if (_origin != null) _origin!,
+      _venue,
+    ]);
+
+    // A zero-area box (user standing at the venue) makes CameraFit divide by
+    // zero and request an infinite/NaN zoom, which crashes the map.
+    final latSpan = bounds.north - bounds.south;
+    final lngSpan = bounds.east - bounds.west;
+    if (latSpan < _minFitSpanDegrees && lngSpan < _minFitSpanDegrees) {
+      _mapController.move(bounds.center, 17);
+      return;
+    }
+
     _mapController.fitCamera(
       CameraFit.bounds(
-        bounds: LatLngBounds.fromPoints(route.points),
+        bounds: bounds,
         padding: const EdgeInsets.fromLTRB(40, 120, 40, 220),
+        maxZoom: _fitMaxZoom,
       ),
     );
   }
@@ -161,7 +185,11 @@ class _EventRouteMapScreenState extends State<EventRouteMapScreen> {
         children: [
           FlutterMap(
             mapController: _mapController,
-            options: MapOptions(initialCenter: _venue, initialZoom: 15),
+            options: MapOptions(
+              initialCenter: _venue,
+              initialZoom: 15,
+              maxZoom: _maxZoom,
+            ),
             children: [
               TileLayer(
                 key: ValueKey(_tiles),

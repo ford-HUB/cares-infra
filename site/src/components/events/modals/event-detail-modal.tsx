@@ -1,7 +1,10 @@
 import dayjs from 'dayjs'
 import { X } from 'lucide-react'
+import { isEventCompleted, isInHousekeeping } from '../../../constants/event'
+import { useEventRecord } from '../../../hooks/use-event-record'
 import type { EventTableRow } from '../../../types/event'
 import { EventImage } from '../ui/event-image'
+import { EventRecordPanel } from '../ui/event-record-panel'
 import { EventStatusBadge } from '../ui/event-status-badge'
 
 interface EventDetailModalProps {
@@ -13,6 +16,10 @@ export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
   const images =
     event.rawEvent.event_images ??
     (event.event_image ? [event.event_image] : [])
+  const record = useEventRecord(
+    event.event_id,
+    isEventCompleted(event.rawEvent) || isInHousekeeping(event.rawEvent),
+  )
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -87,6 +94,8 @@ export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
             }
           />
         </dl>
+
+        <EventRecordPanel state={record} />
       </div>
     </div>
   )

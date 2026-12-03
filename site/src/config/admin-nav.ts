@@ -17,6 +17,7 @@ import {
 import {
   ADMIN_BASE_PATH,
   ADMIN_CHAT_PATH,
+  ADMIN_ANNUAL_REPORT_PATH,
   ADMIN_DEPARTMENT_FILES_PATH,
   ADMIN_EVALUATION_ANSWERS_PATH,
   ADMIN_EVALUATION_FORMS_PATH,
@@ -158,6 +159,7 @@ export const adminNav: PortalNavConfig = {
         // Coordinators get a per-department filed record instead.
         { label: 'Monthly Report', to: '/admin/monthly-reports', roles: ['director'] },
         { label: 'Monthly Report', to: ADMIN_DEPARTMENT_FILES_PATH, roles: ['coordinator'] },
+        { label: 'Annual Report', to: ADMIN_ANNUAL_REPORT_PATH },
       ],
     },
     { type: 'section', label: 'Evaluation' },

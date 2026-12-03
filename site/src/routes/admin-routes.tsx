@@ -26,6 +26,7 @@ import { MailInboxPage } from '../pages/admin/mail-inbox'
 import { MaintenancePage } from '../pages/admin/maintenance'
 import { ManageUsersPage } from '../pages/admin/manage-users'
 import { MonthlyReportsPage } from '../pages/admin/monthly-reports'
+import { AnnualReportPage } from '../pages/admin/annual-report'
 import { PaymentSettingsPage } from '../pages/admin/payment-settings'
 import { NeedsClustersPage } from '../pages/admin/needs-clusters'
 import { QueueReviewerPage } from '../pages/admin/queue-reviewer'
@@ -153,6 +154,11 @@ export const adminRoutes: RouteObject[] = [
           {
             element: gated(P.REPORTS_VIEW, ['director']),
             children: [{ path: 'monthly-reports', element: <MonthlyReportsPage /> }],
+          },
+          {
+            // Generated read-out; never goes through the report queue.
+            element: gated(P.REPORTS_VIEW, OPERATIONS_ROLES),
+            children: [{ path: 'annual-report', element: <AnnualReportPage /> }],
           },
           {
             element: gated(P.REPORTS_VIEW, ['coordinator']),

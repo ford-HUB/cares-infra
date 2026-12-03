@@ -86,6 +86,12 @@ export class JwtService implements OnModuleInit {
       if (error instanceof UnauthorizedException) {
         throw error;
       }
+      // Clients show this on their login screen, so a timed-out token reads as one.
+      if (error instanceof jwt.TokenExpiredError) {
+        throw new UnauthorizedException(
+          'Your session has expired — please sign in again',
+        );
+      }
       throw new UnauthorizedException('Invalid or expired token');
     }
   }

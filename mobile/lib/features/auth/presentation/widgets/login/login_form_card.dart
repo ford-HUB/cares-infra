@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mobile/core/constants/app_copy.dart';
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/features/auth/presentation/widgets/login/connection_notice.dart';
+import 'package:mobile/features/auth/presentation/widgets/login/session_ended_notice.dart';
 import 'package:mobile/features/auth/presentation/widgets/social_auth_buttons.dart';
 import 'package:mobile/shared/widgets/gradient_button.dart';
 
@@ -18,6 +20,11 @@ class LoginFormCard extends StatelessWidget {
     required this.onSignIn,
     required this.onForgotPassword,
     required this.onProviderTap,
+    this.sessionEndedMessage,
+    this.onDismissSessionEnded,
+    this.offline = false,
+    this.checkingConnection = false,
+    this.onRetryConnection,
   });
 
   final TextEditingController emailController;
@@ -32,6 +39,15 @@ class LoginFormCard extends StatelessWidget {
   final VoidCallback onForgotPassword;
   final ValueChanged<SocialAuthProvider> onProviderTap;
 
+  /// Set only when the previous session was ended by the server.
+  final String? sessionEndedMessage;
+  final VoidCallback? onDismissSessionEnded;
+
+  /// The server ping got no answer.
+  final bool offline;
+  final bool checkingConnection;
+  final VoidCallback? onRetryConnection;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -40,6 +56,20 @@ class LoginFormCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (offline) ...[
+            ConnectionNotice(
+              onRetry: onRetryConnection ?? () {},
+              checking: checkingConnection,
+            ),
+            const SizedBox(height: 18),
+          ],
+          if (sessionEndedMessage != null) ...[
+            SessionEndedNotice(
+              message: sessionEndedMessage!,
+              onDismiss: onDismissSessionEnded ?? () {},
+            ),
+            const SizedBox(height: 18),
+          ],
           const Text(
             AppCopy.loginTitle,
             style: TextStyle(

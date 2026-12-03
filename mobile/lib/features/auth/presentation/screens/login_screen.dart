@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile/core/navigation/dashboard_router.dart';
 import 'package:mobile/core/services/api_client.dart';
 import 'package:mobile/core/services/auth_session.dart';
+import 'package:mobile/core/services/connectivity_monitor.dart';
 import 'package:mobile/core/services/session_storage.dart';
 import 'package:mobile/features/auth/data/auth_login_service.dart';
 import 'package:mobile/features/auth/data/auth_registration_service.dart';
@@ -30,6 +33,7 @@ class LoginScreen extends StatefulWidget {
     this.onHeaderPullStart,
     this.onHeaderPullUpdate,
     this.onHeaderPullEnd,
+    this.sessionEndedMessage,
   });
 
   /// Header drags that let [AppFlow] pull the story back down; null when login
@@ -37,6 +41,10 @@ class LoginScreen extends StatefulWidget {
   final GestureDragStartCallback? onHeaderPullStart;
   final GestureDragUpdateCallback? onHeaderPullUpdate;
   final GestureDragEndCallback? onHeaderPullEnd;
+
+  /// The server's reason the last session ended (idle timeout, max length,
+  /// revoked); shown as a notice on the card until dismissed.
+  final String? sessionEndedMessage;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -50,6 +58,11 @@ class _LoginScreenState extends State<LoginScreen>
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _isSigningIn = false;
+  String? _sessionEndedMessage;
+
+  /// Set from the server ping; null until the first ping answers.
+  bool? _serverReachable;
+  bool _checkingConnection = false;
 
   final AuthLoginService _authLoginService = AuthLoginService();
   final AuthRegistrationService _registrationService =
@@ -65,6 +78,9 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   void initState() {
     super.initState();
+    _sessionEndedMessage = widget.sessionEndedMessage;
+    ConnectivityMonitor.instance.addListener(_checkConnection);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkConnection());
     _introController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
@@ -75,9 +91,23 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   void dispose() {
     _introController.dispose();
+    ConnectivityMonitor.instance.removeListener(_checkConnection);
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  /// Pings the server on open, on every network change, and after a sign-in
+  /// that got no answer.
+  Future<void> _checkConnection() async {
+    if (_checkingConnection) return;
+    setState(() => _checkingConnection = true);
+    final reachable = await ApiClient().ping();
+    if (!mounted) return;
+    setState(() {
+      _serverReachable = reachable;
+      _checkingConnection = false;
+    });
   }
 
   void _showMessage(String message) {
@@ -112,6 +142,7 @@ class _LoginScreenState extends State<LoginScreen>
       }
       if (_showRegistrationReview(error, email: email)) return;
       _showMessage(error.message);
+      if (ApiClient.isNetworkError(error)) unawaited(_checkConnection());
     } catch (error) {
       if (!mounted) return;
       _showMessage('Sign in failed. Please try again.');
@@ -446,6 +477,12 @@ class _LoginScreenState extends State<LoginScreen>
             onSignIn: _signIn,
             onForgotPassword: _forgotPassword,
             onProviderTap: _signInWithProvider,
+            sessionEndedMessage: _sessionEndedMessage,
+            onDismissSessionEnded: () =>
+                setState(() => _sessionEndedMessage = null),
+            offline: _serverReachable == false,
+            checkingConnection: _checkingConnection,
+            onRetryConnection: _checkConnection,
           ),
         ),
         const SizedBox(height: 12),

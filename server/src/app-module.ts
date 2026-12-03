@@ -140,6 +140,11 @@ export class AppModule implements NestModule {
         { path: 'health', method: RequestMethod.GET },
         { path: 'v1/auth/*path', method: RequestMethod.ALL },
         { path: 'v1/interests', method: RequestMethod.GET },
+        // Public certificate check; a stale portal token must not 401 it.
+        {
+          path: 'v1/certificate-verification/*path',
+          method: RequestMethod.GET,
+        },
         // OAuth redirect legs; authenticated by OAuth state.
         { path: 'v1/mailbox/google', method: RequestMethod.GET },
         { path: 'v1/mailbox/google/callback', method: RequestMethod.GET },

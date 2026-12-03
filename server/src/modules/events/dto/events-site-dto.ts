@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { EventStatus } from '../../../infastructures/prisma/common/client';
 import {
   CreateEventSchema,
+  EventRecordResponseSchema,
   EventResponseSchema,
   UpdateDonationsSchema,
   UpdateEventSchema,
@@ -11,6 +12,7 @@ export type CreateEventDto = z.infer<typeof CreateEventSchema>;
 export type UpdateEventDto = z.infer<typeof UpdateEventSchema>;
 export type UpdateDonationsDto = z.infer<typeof UpdateDonationsSchema>;
 export type EventDto = z.infer<typeof EventResponseSchema>;
+export type EventRecordDto = z.infer<typeof EventRecordResponseSchema>;
 
 /** Never serialized. */
 export interface PersistEventDto {

@@ -177,7 +177,7 @@ import {
     { name: 'event_ended missing', input: { ...VALID, event_ended: undefined }, expected: 'FAIL', field: 'event_ended' },
     { name: 'event_ended empty', input: { ...VALID, event_ended: '' }, expected: 'FAIL', field: 'event_ended' },
     { name: 'event_ended not a date', input: { ...VALID, event_ended: 'next tuesday' }, expected: 'FAIL', field: 'event_ended' },
-    { name: 'end before start', input: { ...VALID, event_ended: '2026-12-01T00:59:00.000Z' }, expected: 'FAIL', field: 'event_ended', message: 'End must be after start' },
+    { name: 'end before start', input: { ...VALID, event_ended: '2099-12-01T00:59:00.000Z' }, expected: 'FAIL', field: 'event_ended', message: 'End must be after start' },
     { name: 'end equal to start', input: { ...VALID, event_ended: VALID.event_started }, expected: 'FAIL', field: 'event_ended', message: 'End must be after start' },
 
     { name: 'max_participants missing', input: { ...VALID, max_participants: undefined }, expected: 'FAIL', field: 'max_participants' },

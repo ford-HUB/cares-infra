@@ -26,12 +26,19 @@ import { AuditLogRecorder } from '../../audit-logs/services/audit-log-recorder';
 import {
   CreateEventDto,
   EventDto,
+  EventRecordDto,
   PersistEventDto,
   UpdateDonationsDto,
   UpdateEventDto,
 } from '../dto/events-site-dto';
 import { NotificationScheduler } from '../../../schedulers/jobs/notification-scheduler';
 import { EventsRepository } from '../repositories/events-repository';
+import {
+  closedAt,
+  housekeepingAt,
+  isCompletedEvent,
+  isInHousekeeping,
+} from './event-lifecycle';
 import {
   EVENT_ALLOWED_IMAGE_MIMES,
   EVENT_MAX_IMAGE_BYTES,
@@ -54,6 +61,46 @@ export class EventsSiteService {
   async listEvents(): Promise<EventDto[]> {
     const events = await this.eventsRepository.findAll();
     return events.map((event) => this.mapToDto(event));
+  }
+
+  /** Housekeeping record shown once an event is completed and locked. */
+  async getEventRecord(id: number): Promise<EventRecordDto> {
+    const event = await this.eventsRepository.findById(id);
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
+    const counts = await this.eventsRepository.findRecordCounts(id);
+    const rating = counts.averageRating;
+
+    return {
+      event_id: event.event_id,
+      status: event.status,
+      locked: isCompletedEvent(event) || isInHousekeeping(event),
+      completed_at: event.event_ended.toISOString(),
+      closed_at: closedAt(event)?.toISOString() ?? null,
+      housekeeping_at: housekeepingAt(event)?.toISOString() ?? null,
+      last_updated_at: event.updatedAt.toISOString(),
+      attendance: {
+        registered: counts.attended + counts.absent + counts.unresolved,
+        attended: counts.attended,
+        absent: counts.absent,
+        unresolved: counts.unresolved,
+        hours_rendered: Math.round(counts.hoursRendered * 10) / 10,
+      },
+      certificates: {
+        issued: counts.certificatesIssued,
+        claimed: counts.certificatesClaimed,
+      },
+      donations: {
+        confirmed: counts.confirmedDonations,
+        funds_total: counts.fundsTotal,
+        goods_items: counts.goodsItems,
+      },
+      evaluations: {
+        submitted: counts.evaluationsSubmitted,
+        average_rating: rating == null ? null : Math.round(rating * 10) / 10,
+      },
+    };
   }
 
   /** Private bucket can't feed `<img src>`; content-hash ETag + `no-cache` allows revalidation. */
@@ -85,6 +132,8 @@ export class EventsSiteService {
     files?: Express.Multer.File[],
     context: RequestContextDto = {},
   ): Promise<EventDto> {
+    assertStartNotBeforeToday(new Date(data.event_started));
+
     const uploaded = await this.uploadImages(files);
     const images = [...data.event_images_existing, ...uploaded].slice(
       0,
@@ -140,6 +189,12 @@ export class EventsSiteService {
     if (!existing) {
       throw new NotFoundException('Event not found');
     }
+    assertEditable(existing);
+    // An ongoing event keeps its past start; only a moved start is checked.
+    const nextStart = new Date(data.event_started);
+    if (nextStart.getTime() !== existing.event_started.getTime()) {
+      assertStartNotBeforeToday(nextStart);
+    }
 
     const uploaded = await this.uploadImages(files);
     const images = [...data.event_images_existing, ...uploaded].slice(
@@ -180,6 +235,7 @@ export class EventsSiteService {
     if (!existing) {
       throw new NotFoundException('Event not found');
     }
+    assertEditable(existing);
 
     const updated = await this.eventsRepository.updateDonations(id, {
       funds_donation: options.funds,
@@ -250,6 +306,11 @@ export class EventsSiteService {
     }
     if (existing.status === EventStatus.Cancelled) {
       throw new BadRequestException('Event is already cancelled');
+    }
+    if (isCompletedEvent(existing)) {
+      throw new BadRequestException(
+        'This event is already completed and can no longer be cancelled',
+      );
     }
 
     const updated = await this.eventsRepository.updateStatus(
@@ -554,6 +615,8 @@ export class EventsSiteService {
       area_sqm: event.area_sqm ?? null,
       marker_lat: event.marker_lat ?? null,
       marker_lng: event.marker_lng ?? null,
+      closed_at: closedAt(event)?.toISOString() ?? null,
+      housekeeping_at: housekeepingAt(event)?.toISOString() ?? null,
     };
   }
 }
@@ -630,6 +693,42 @@ function donationKinds(event: {
 }): string {
   if (event.funds_donation && event.goods_donation) return 'Funds and goods';
   return event.funds_donation ? 'Funds' : 'Goods';
+}
+
+/** Calendar day (`YYYY-MM-DD`) in the event time zone, so "today" matches the organizer's clock, not the host's. */
+function eventCalendarDay(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: process.env.TZ || 'Asia/Manila',
+  }).format(date);
+}
+
+/** Housekeeping is checked first so a cancelled event gets the right reason. */
+function assertEditable(event: {
+  status: EventStatus;
+  event_ended: Date;
+  updatedAt: Date;
+}): void {
+  if (isInHousekeeping(event)) {
+    throw new BadRequestException(
+      'This event has moved to housekeeping and can no longer be edited',
+    );
+  }
+  if (isCompletedEvent(event)) {
+    throw new BadRequestException(
+      'This event is already completed and can no longer be edited',
+    );
+  }
+}
+
+function assertStartNotBeforeToday(start: Date): void {
+  if (eventCalendarDay(start) < eventCalendarDay(new Date())) {
+    throw new BadRequestException(
+      'The event cannot start on a day that has already passed',
+    );
+  }
 }
 
 function formatEventStart(date: Date): string {

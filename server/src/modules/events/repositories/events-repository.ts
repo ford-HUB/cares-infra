@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import {
+  AttendanceStatus,
+  DonationKind,
+  DonationStatus,
   EventParticipationRole,
   EventRoleApproval,
   EventStatus,
@@ -379,6 +382,71 @@ export class EventsRepository {
     return this.prisma.event.findUnique({
       where: { event_id: id },
     });
+  }
+
+  /** Counts behind a completed event's read-only record, in one round trip. */
+  async findRecordCounts(eventId: number) {
+    const [attendance, hours, issued, claimed, funds, goods, evaluations] =
+      await this.prisma.$transaction([
+        this.prisma.eventAttendance.groupBy({
+          by: ['status'],
+          where: { event_id: eventId },
+          orderBy: { status: 'asc' },
+          _count: { _all: true },
+        }),
+        this.prisma.eventAttendance.aggregate({
+          where: { event_id: eventId, status: AttendanceStatus.COMPLETED },
+          _sum: { hours_rendered: true },
+        }),
+        this.prisma.issuedCertificate.count({ where: { event_id: eventId } }),
+        this.prisma.issuedCertificate.count({
+          where: { event_id: eventId, claimed_at: { not: null } },
+        }),
+        this.prisma.donation.aggregate({
+          where: {
+            event_id: eventId,
+            status: DonationStatus.CONFIRMED,
+            kind: DonationKind.MONEY,
+          },
+          _count: { _all: true },
+          _sum: { amount: true },
+        }),
+        this.prisma.donation.aggregate({
+          where: {
+            event_id: eventId,
+            status: DonationStatus.CONFIRMED,
+            kind: DonationKind.GOODS,
+          },
+          _count: { _all: true },
+          _sum: { goods_quantity: true },
+        }),
+        this.prisma.evaluationResponse.aggregate({
+          where: { event_id: eventId },
+          _count: { _all: true },
+          _avg: { rating: true },
+        }),
+      ]);
+
+    const byStatus = new Map(
+      attendance.map((row) => [
+        row.status,
+        typeof row._count === 'object' ? (row._count._all ?? 0) : 0,
+      ]),
+    );
+
+    return {
+      attended: byStatus.get(AttendanceStatus.COMPLETED) ?? 0,
+      absent: byStatus.get(AttendanceStatus.ABSENT) ?? 0,
+      unresolved: byStatus.get(AttendanceStatus.PENDING) ?? 0,
+      hoursRendered: hours._sum.hours_rendered ?? 0,
+      certificatesIssued: issued,
+      certificatesClaimed: claimed,
+      confirmedDonations: funds._count._all + goods._count._all,
+      fundsTotal: funds._sum.amount ?? 0,
+      goodsItems: goods._sum.goods_quantity ?? 0,
+      evaluationsSubmitted: evaluations._count._all,
+      averageRating: evaluations._avg.rating,
+    };
   }
 
   async create(data: PersistEventDto) {
