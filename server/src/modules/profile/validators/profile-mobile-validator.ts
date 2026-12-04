@@ -163,8 +163,52 @@ export const UpdateMobileProfileSchema = z
         )
         .optional(),
     ),
+    /**
+     * Volunteers only: the school record typed in place of a new ID scan. Sent
+     * together; year level is blank for non-teaching staff.
+     */
+    school_id_number: z
+      .string()
+      .trim()
+      .regex(/^\d[\d-]{3,19}$/, 'Student ID can only use digits and dashes')
+      .optional(),
+    school_department: z
+      .string()
+      .trim()
+      .min(2, 'Department is required')
+      .max(120)
+      .optional(),
+    school_major: z
+      .string()
+      .trim()
+      .min(2, 'Program is required')
+      .max(160)
+      .optional(),
+    school_year_level: z.string().trim().max(40).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) => {
+    const school = [
+      data.school_id_number,
+      data.school_department,
+      data.school_major,
+      data.school_year_level,
+    ];
+    if (school.every((value) => value === undefined)) return;
+    for (const field of [
+      'school_id_number',
+      'school_department',
+      'school_major',
+    ] as const) {
+      if (data[field] === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [field],
+          message: 'Send the whole school record together',
+        });
+      }
+    }
+  });
 
 export const MOBILE_PROFILE_MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 

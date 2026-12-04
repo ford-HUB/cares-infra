@@ -1052,6 +1052,11 @@ void main() {
         'age': '22',
         'current_address': _address, // untouched, sent back as on file
         'household_size': '',
+        // The school record goes back as on file.
+        'school_id_number': '12345678',
+        'school_department': 'College of Computer Studies',
+        'school_major': 'BS Information Technology',
+        'school_year_level': '3rd Year',
       });
       expect(_filesOf(request), isEmpty);
       expect(find.text('Profile updated.'), findsOneWidget);
@@ -1264,7 +1269,7 @@ void main() {
   });
 
   group('MobileProfileEditScreen — volunteer school record', () {
-    screenTest('shows the school record, locked', (tester) async {
+    screenTest('shows the school record as editable fields', (tester) async {
       _cache(_profileJson());
       await _openEdit(tester);
 
@@ -1272,24 +1277,97 @@ void main() {
       expect(find.text('College of Computer Studies'), findsOneWidget);
       expect(find.text('BS Information Technology'), findsOneWidget);
       expect(find.text('3rd Year'), findsOneWidget);
-      expect(find.text('12345678'), findsOneWidget);
-      expect(_input('Department'), findsNothing); // not a text field
+      expect(_text(tester, 'Student ID'), '12345678');
+      expect(find.byType(ProfileSchoolRecordCard), findsNothing); // not locked
+      expect(_canSave(tester), isFalse); // nothing changed yet
     });
 
-    screenTest('tapping it explains how to change it; "Not now" stays', (
+    screenTest('a new student ID is saved without an ID scan', (tester) async {
+      _cache(_profileJson());
+      await _openEdit(tester);
+
+      await _type(tester, 'Student ID', '21009999');
+      expect(_canSave(tester), isTrue);
+      await _save(tester);
+
+      final fields = _fieldsOf(server.where('PUT', _profilePath).single);
+      expect(fields['school_id_number'], '21009999');
+      expect(fields['school_department'], 'College of Computer Studies');
+      expect(server.where('POST', _schoolPath), isEmpty);
+    });
+
+    screenTest('a student ID on another account is flagged on the field', (
+      tester,
+    ) async {
+      const taken = 'This student ID is already registered to another account';
+      server.overrides['PUT $_profilePath'] = (_) async => _fail(409, taken);
+      _cache(_profileJson());
+      final outcome = await _openEdit(tester);
+
+      await _type(tester, 'Student ID', '21009999');
+      await _save(tester);
+
+      expect(_error(tester, 'Student ID'), taken);
+      expect(_error(tester, 'Mobile number'), isNull); // not the phone
+      expect(_canSave(tester), isFalse);
+      expect(outcome.closed, isFalse);
+
+      await _type(tester, 'Student ID', '21008888');
+      expect(_error(tester, 'Student ID'), isNull);
+      expect(_canSave(tester), isTrue);
+    });
+
+    screenTest('letters cannot be typed into the student ID', (tester) async {
+      _cache(_profileJson());
+      await _openEdit(tester);
+
+      await _type(tester, 'Student ID', '21AB-00x9');
+
+      expect(_text(tester, 'Student ID'), '21-009');
+    });
+
+    screenTest('a new department asks for the program and year again', (
       tester,
     ) async {
       _cache(_profileJson());
       await _openEdit(tester);
 
       await _tap(tester, find.text('College of Computer Studies'));
+      await tester.tap(find.text('College of Nursing').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('BS Information Technology'), findsNothing);
+      expect(find.text('3rd Year'), findsNothing);
+      expect(_canSave(tester), isFalse);
+
+      await _tap(tester, find.byKey(const ValueKey('Program:null')));
+      await tester.tap(find.text('BSN - Bachelor of Science in Nursing').last);
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const ValueKey('Year level:null')));
+      await tester.tap(find.text('2nd Year').last);
+      await tester.pumpAndSettle();
+      expect(_canSave(tester), isTrue);
+      await _save(tester);
+
+      final fields = _fieldsOf(server.where('PUT', _profilePath).single);
+      expect(fields['school_department'], 'College of Nursing');
+      expect(fields['school_major'], 'BSN - Bachelor of Science in Nursing');
+      expect(fields['school_year_level'], '2nd Year');
+    });
+
+    screenTest('without a scanned record it stays locked to the ID scan', (
+      tester,
+    ) async {
+      _cache(_profileJson(withSchool: false));
+      await _openEdit(tester);
+
+      expect(find.byType(ProfileSchoolRecordCard), findsOneWidget);
+      expect(_input('Student ID'), findsNothing);
+      await _tap(tester, find.byType(ProfileSchoolRecordCard));
 
       expect(find.text('Set from your ID'), findsOneWidget);
-      expect(find.text('Re-verify ID'), findsOneWidget);
       await _tap(tester, find.text('Not now'));
-
       expect(find.text('Set from your ID'), findsNothing);
-      expect(find.byType(MobileProfileEditScreen), findsOneWidget);
       expect(server.requests, isEmpty);
     });
 

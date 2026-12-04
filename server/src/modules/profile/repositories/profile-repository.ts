@@ -380,6 +380,46 @@ export class ProfileRepository {
     });
   }
 
+  /** Typed edit of the latest row; graduation and the ID photo stay as scanned. */
+  async updateSchoolRecord(
+    userId: string,
+    data: {
+      id_number: string;
+      department: string;
+      major: string;
+      year_level: string;
+    },
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.userSchoolInfo.findFirst({
+        where: { user_id: userId },
+        orderBy: { createdAt: 'desc' },
+        select: { user_school_info_id: true },
+      });
+      if (!existing) return null;
+
+      const [department, major, yearLevel] = await Promise.all([
+        this.findOrCreateByName(
+          tx.department,
+          'department_id',
+          data.department,
+        ),
+        this.findOrCreateByName(tx.major, 'major_id', data.major),
+        this.findOrCreateByName(tx.yearLevel, 'year_level_id', data.year_level),
+      ]);
+      return tx.userSchoolInfo.update({
+        where: { user_school_info_id: existing.user_school_info_id },
+        data: {
+          id_number: data.id_number,
+          department_id: department,
+          major_id: major,
+          year_level_id: yearLevel,
+        },
+        select: { user_school_info_id: true },
+      });
+    });
+  }
+
   private async findOrCreateByName<K extends string>(
     table: {
       findFirst(args: {

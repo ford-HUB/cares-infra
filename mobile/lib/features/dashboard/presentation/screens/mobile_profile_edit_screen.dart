@@ -17,6 +17,7 @@ import 'package:mobile/features/dashboard/data/mobile_profile_models.dart';
 import 'package:mobile/features/dashboard/data/profile_service.dart';
 import 'package:mobile/features/dashboard/presentation/screens/school_record_reverify_screen.dart';
 import 'package:mobile/features/dashboard/presentation/widgets/profile_edit_widgets.dart';
+import 'package:mobile/features/dashboard/presentation/widgets/profile_school_record_fields.dart';
 
 /// Editable columns as fields, the rest read-only; saved with
 /// `PUT /profile/me/mobile`. Email and password change through the account
@@ -51,6 +52,12 @@ class _MobileProfileEditScreenState extends State<MobileProfileEditScreen> {
   final _lastName = TextEditingController();
   final _phone = TextEditingController();
   final _age = TextEditingController();
+  final _studentId = TextEditingController();
+
+  /// Volunteer school record picks; null until chosen (or when blank on file).
+  String? _schoolDepartment;
+  String? _schoolCourse;
+  String? _schoolYearLevel;
 
   /// Stays [PhAddress.empty] when the address on file is unresolvable older
   /// text; see [_addressEdited].
@@ -78,6 +85,7 @@ class _MobileProfileEditScreenState extends State<MobileProfileEditScreen> {
 
   /// Already on another account.
   String? _phoneConflict;
+  String? _studentIdConflict;
 
   @override
   void initState() {
@@ -91,23 +99,31 @@ class _MobileProfileEditScreenState extends State<MobileProfileEditScreen> {
 
   @override
   void dispose() {
-    for (final c in [_firstName, _middleName, _lastName, _phone, _age]) {
+    for (final c in [
+      _firstName,
+      _middleName,
+      _lastName,
+      _phone,
+      _age,
+      _studentId,
+    ]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  /// The school record is locked; only ID re-verification changes it.
   List<TextEditingController> get _editableControllers => [
     _firstName,
     _middleName,
     _lastName,
     _phone,
     _age,
+    _studentId,
   ];
 
   void _onFieldChanged() {
     if (_phoneConflict != null) _phoneConflict = null;
+    if (_studentIdConflict != null) _studentIdConflict = null;
     setState(() {});
   }
 
@@ -169,6 +185,20 @@ class _MobileProfileEditScreenState extends State<MobileProfileEditScreen> {
     _addressEdited = false;
     _gender = _genders.contains(draft.gender) ? draft.gender : 'OTHER';
     _householdSize = draft.householdSize;
+    _applySchool(profile);
+  }
+
+  /// Values exactly as on file, so an untouched record never reads as changed.
+  void _applySchool(MobileProfile profile) {
+    final school = profile.volunteer?.school;
+    String? picked(String? value) =>
+        value == null || value.trim().isEmpty || value.trim() == 'N/A'
+        ? null
+        : value;
+    _schoolDepartment = picked(school?.department);
+    _schoolCourse = picked(school?.major);
+    _schoolYearLevel = picked(school?.yearLevel);
+    _studentId.text = school?.idNumber ?? '';
   }
 
   /// Keyed to the edited role account, not the server's `role_type`, so a stale
@@ -178,6 +208,50 @@ class _MobileProfileEditScreenState extends State<MobileProfileEditScreen> {
       _profile?.roleType == RoleAccountStore.volunteer;
 
   bool get _isBeneficiary => widget.roleType == RoleAccountStore.beneficiary;
+
+  /// A school volunteer with a scanned record edits it here; without one the
+  /// card stays locked and offers the ID scan.
+  bool get _editsSchool {
+    final volunteer = _profile?.volunteer;
+    return _isVolunteer &&
+        !(volunteer?.isPartnerBarangay ?? false) &&
+        volunteer?.school != null;
+  }
+
+  SchoolRecordEdit get _schoolDraft => SchoolRecordEdit(
+    idNumber: _studentId.text,
+    department: _schoolDepartment ?? '',
+    major: _schoolCourse ?? '',
+    yearLevel: yearLevelsFor(_schoolDepartment) == null
+        ? ''
+        : (_schoolYearLevel ?? ''),
+  );
+
+  bool get _schoolComplete =>
+      isValidStudentId(_studentId.text) &&
+      _studentIdConflict == null &&
+      _schoolDepartment != null &&
+      _schoolCourse != null &&
+      (yearLevelsFor(_schoolDepartment) == null || _schoolYearLevel != null);
+
+  String? get _studentIdError {
+    if (_studentIdConflict != null) return _studentIdConflict;
+    if (!_isDirty || isValidStudentId(_studentId.text)) return null;
+    return _studentId.text.trim().isEmpty
+        ? 'Required'
+        : 'Use digits only (a dash is allowed)';
+  }
+
+  void _onDepartmentPicked(String department) {
+    if (department == _schoolDepartment) return;
+    _dismissKeyboard();
+    setState(() {
+      _schoolDepartment = department;
+      // Program and year level depend on the department.
+      _schoolCourse = null;
+      _schoolYearLevel = null;
+    });
+  }
 
   static PhAddress _structuredAddress(ProfileAddress address) =>
       PhAddress.resolve(
@@ -223,6 +297,7 @@ class _MobileProfileEditScreenState extends State<MobileProfileEditScreen> {
     age: int.tryParse(_age.text.trim()) ?? 0,
     address: _isBeneficiary || _profile == null ? null : _addressToSend,
     householdSize: _isBeneficiary ? _householdSize : null,
+    school: _editsSchool ? _schoolDraft : null,
   );
 
   /// A typed field, the gender or a newly picked photo.
@@ -230,7 +305,10 @@ class _MobileProfileEditScreenState extends State<MobileProfileEditScreen> {
     final profile = _profile;
     if (profile == null) return false;
     if (_pendingAvatar != null) return true;
-    final onFile = MobileProfileUpdate.fromProfile(profile).toFields();
+    final onFile = MobileProfileUpdate.fromProfile(
+      profile,
+      withSchool: _editsSchool,
+    ).toFields();
     // Older accounts stored the local `09…` form; compare like with like.
     onFile['phone_number'] = normalizePhilippinePhone(onFile['phone_number']!);
     final now = _draft().toFields();
@@ -249,6 +327,7 @@ class _MobileProfileEditScreenState extends State<MobileProfileEditScreen> {
         _phoneConflict == null &&
         _age.text.trim().isNotEmpty &&
         _ageError == null &&
+        (!_editsSchool || _schoolComplete) &&
         (_isBeneficiary ||
             (_addressEdited
                 ? _address.isComplete
@@ -350,12 +429,21 @@ class _MobileProfileEditScreenState extends State<MobileProfileEditScreen> {
     if (_saving) return;
     final proceed = await showSchoolRecordLockedDialog(context);
     if (!proceed || !mounted) return;
+    await _rescanSchoolRecord();
+  }
 
+  /// Re-reads the record from a new ID scan (the only way to add a first one).
+  Future<void> _rescanSchoolRecord() async {
+    if (_saving) return;
     final refreshed = await SchoolRecordReverifyScreen.open(context);
     if (!mounted || refreshed == null) return;
     // Only the school section changed server-side; keep whatever the person
     // has typed in the other fields.
-    setState(() => _profile = refreshed);
+    setState(() {
+      _profile = refreshed;
+      _studentIdConflict = null;
+      _applySchool(refreshed);
+    });
   }
 
   // Address (beneficiaries): locked; changed only by a proof of residency.
@@ -500,7 +588,14 @@ class _MobileProfileEditScreenState extends State<MobileProfileEditScreen> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        if (e.statusCode == 409) _phoneConflict = e.message;
+        if (e.statusCode == 409) {
+          // Both the phone number and the student ID must be unique.
+          if (e.message.toLowerCase().contains('student id')) {
+            _studentIdConflict = e.message;
+          } else {
+            _phoneConflict = e.message;
+          }
+        }
       });
       _showMessage(_describe(e));
     } catch (_) {
@@ -642,7 +737,24 @@ class _MobileProfileEditScreenState extends State<MobileProfileEditScreen> {
         ),
         // A partner-barangay volunteer is from outside the school and has no
         // school record to show or re-verify.
-        if (_isVolunteer && !(profile.volunteer?.isPartnerBarangay ?? false)) ...[
+        if (_editsSchool) ...[
+          const SizedBox(height: 16),
+          ProfileSchoolRecordFields(
+            department: _schoolDepartment,
+            course: _schoolCourse,
+            yearLevel: _schoolYearLevel,
+            studentIdController: _studentId,
+            studentIdError: _studentIdError,
+            showRequired: _isDirty,
+            onDepartmentChanged: _onDepartmentPicked,
+            onCourseChanged: (course) => setState(() => _schoolCourse = course),
+            onYearLevelChanged: (level) =>
+                setState(() => _schoolYearLevel = level),
+            onRescan: _saving ? null : _rescanSchoolRecord,
+          ),
+        ] else if (_isVolunteer &&
+            !(profile.volunteer?.isPartnerBarangay ?? false)) ...[
+          // No scanned record yet: adding one still needs the ID scan.
           const SizedBox(height: 16),
           ProfileSchoolRecordCard(
             school: profile.volunteer?.school,
