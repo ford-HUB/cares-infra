@@ -541,6 +541,18 @@ export class EventsRepository {
     }));
   }
 
+  /**
+   * Re-opens only while still cancelled, so of two simultaneous re-opens one
+   * wins; returns how many rows changed (0 or 1).
+   */
+  async reopenCancelled(id: number, status: EventStatus): Promise<number> {
+    const { count } = await this.prisma.event.updateMany({
+      where: { event_id: id, status: EventStatus.Cancelled },
+      data: { status },
+    });
+    return count;
+  }
+
   async updateStatus(id: number, status: EventStatus) {
     return this.prisma.event.update({
       where: { event_id: id },

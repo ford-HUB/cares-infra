@@ -417,10 +417,17 @@ export class EventsSiteService {
       );
     }
 
-    const updated = await this.eventsRepository.updateStatus(
+    // Conditional write: a second operator re-opening at the same moment gets
+    // refused here instead of emailing everyone twice.
+    const reopened = await this.eventsRepository.reopenCancelled(
       id,
       this.deriveStatus(existing.event_started, existing.event_ended),
     );
+    const updated =
+      reopened === 1 ? await this.eventsRepository.findById(id) : null;
+    if (!updated) {
+      throw new BadRequestException('This event was already re-opened');
+    }
 
     const when = `${formatEventStart(updated.event_started)} at ${updated.location}`;
     const reopenedKey = `event-reopened:${id}:${updated.updatedAt.getTime()}`;

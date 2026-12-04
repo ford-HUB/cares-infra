@@ -6,7 +6,7 @@ describe('events site · re-open a cancelled event', () => {
   asCase('valid', 'A cancelled event that has not started yet').it('goes back to Upcoming', async () => {
     const { service, repository } = buildService(storedEvent());
     const result = await service.reopenEvent(CALLER, 7);
-    expect(repository.updateStatus).toHaveBeenCalledWith(7, EventStatus.Upcoming);
+    expect(repository.reopenCancelled).toHaveBeenCalledWith(7, EventStatus.Upcoming);
     expect(result.status).toBe(EventStatus.Upcoming);
   });
 
@@ -15,7 +15,7 @@ describe('events site · re-open a cancelled event', () => {
     const event = storedEvent({ event_started: new Date(now - HOUR), event_ended: new Date(now + 3 * HOUR) });
     const { service, repository } = buildService(event);
     await service.reopenEvent(CALLER, 7);
-    expect(repository.updateStatus).toHaveBeenCalledWith(7, EventStatus.Ongoing);
+    expect(repository.reopenCancelled).toHaveBeenCalledWith(7, EventStatus.Ongoing);
   });
 
   asCase('valid', 'Two participants are registered', 'Each is emailed').it('queues one re-open email per participant with the schedule', async () => {
@@ -63,7 +63,7 @@ describe('events site · re-open a cancelled event', () => {
   asCase('valid', 'Nobody is registered for the cancelled event').it('re-opens it without sending email', async () => {
     const { service, repository, email } = buildService(storedEvent({ participants: 0 }), []);
     await service.reopenEvent(CALLER, 7);
-    expect(repository.updateStatus).toHaveBeenCalledTimes(1);
+    expect(repository.reopenCancelled).toHaveBeenCalledTimes(1);
     expect(email.enqueue).not.toHaveBeenCalled();
   });
 
@@ -77,6 +77,6 @@ describe('events site · re-open a cancelled event', () => {
     const event = storedEvent({ event_started: new Date(now - DAY), event_ended: new Date(now + 5 * 60 * 1000) });
     const { service, repository } = buildService(event);
     await service.reopenEvent(CALLER, 7);
-    expect(repository.updateStatus).toHaveBeenCalledWith(7, EventStatus.Ongoing);
+    expect(repository.reopenCancelled).toHaveBeenCalledWith(7, EventStatus.Ongoing);
   });
 });

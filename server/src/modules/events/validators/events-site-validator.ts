@@ -282,13 +282,13 @@ export const EventResponseSchema = z.object({
 
 export const EventListResponseSchema = z.array(EventResponseSchema);
 
-/** Final, read-only record of a completed event; counts only, no personal data. */
 /** Who a re-open notifies and emails: registered volunteers and accepted beneficiaries. */
 export const EventRegisteredCountsResponseSchema = z.object({
   volunteers: z.number().int().nonnegative(),
   beneficiaries: z.number().int().nonnegative(),
 });
 
+/** Final, read-only record of a completed event; counts only, no personal data. */
 export const EventRecordResponseSchema = z.object({
   event_id: z.number().int(),
   status: z.enum(['Upcoming', 'Ongoing', 'Completed', 'Cancelled']),

@@ -47,11 +47,23 @@ export function storedEvent(overrides: Record<string, unknown> = {}) {
   };
 }
 
-/** Real service over mocked collaborators; `updateStatus` echoes the new status back. */
-export function buildService(event: ReturnType<typeof storedEvent> | null, contacts = CONTACTS) {
+/**
+ * Real service over mocked collaborators. `reopenCancelled` re-opens the stored row
+ * (unless `alreadyReopened`), and the next `findById` returns it with its new status.
+ */
+export function buildService(
+  event: ReturnType<typeof storedEvent> | null,
+  contacts = CONTACTS,
+  { alreadyReopened = false } = {},
+) {
+  let current = event;
   const repository = autoMock<any>({
-    findById: jest.fn(async () => event),
-    updateStatus: jest.fn(async (_id: number, status: EventStatus) => ({ ...event, status, updatedAt: new Date() })),
+    findById: jest.fn(async () => current),
+    reopenCancelled: jest.fn(async (_id: number, status: EventStatus) => {
+      if (alreadyReopened || !current) return 0;
+      current = { ...current, status, updatedAt: new Date() };
+      return 1;
+    }),
     findRegisteredContacts: jest.fn(async () => contacts),
     findRegisteredUserIds: jest.fn(async () => ({
       volunteers: ['volunteer-1'],

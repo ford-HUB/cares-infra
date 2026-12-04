@@ -5,7 +5,7 @@ import { CALLER, DAY, buildService, storedEvent } from '../event-reopen-support'
 
 /** A refused re-open changes nothing and tells nobody. */
 const expectUntouched = (ctx: ReturnType<typeof buildService>) => {
-  expect(ctx.repository.updateStatus).not.toHaveBeenCalled();
+  expect(ctx.repository.reopenCancelled).not.toHaveBeenCalled();
   expect(ctx.notifications.publishToEventParticipants).not.toHaveBeenCalled();
   expect(ctx.email.enqueue).not.toHaveBeenCalled();
 };
@@ -21,6 +21,13 @@ describe('events site · re-open a cancelled event — refused', () => {
     const ctx = buildService(null);
     await expect(ctx.service.getRegisteredCounts(99)).rejects.toBeInstanceOf(NotFoundException);
     expect(ctx.repository.findRegisteredUserIds).not.toHaveBeenCalled();
+  });
+
+  asCase('invalid', 'Another operator re-opened the event a moment earlier').it('refuses the second re-open and sends nothing twice', async () => {
+    const ctx = buildService(storedEvent(), undefined, { alreadyReopened: true });
+    await expect(ctx.service.reopenEvent(CALLER, 7)).rejects.toThrow('This event was already re-opened');
+    expect(ctx.notifications.publishToEventParticipants).not.toHaveBeenCalled();
+    expect(ctx.email.enqueue).not.toHaveBeenCalled();
   });
 
   asCase('invalid', 'The event is Upcoming, not cancelled').it('refuses: only cancelled events re-open', async () => {
