@@ -495,9 +495,11 @@ export function EventFormModal({
                 {...register('max_participants')}
               />
             </Field>
-            <Field label="Organizer" error={errors.organizer_name?.message}>
+            {/* The picker draws its own label row so the edit / Save control can sit beside it. */}
+            <div>
               <input type="hidden" {...register('organizer_name')} />
               <OrganizerPicker
+                label="Organizer"
                 value={organizerName ?? ''}
                 onChange={(label) =>
                   setValue('organizer_name', label, { shouldDirty: true, shouldValidate: true })
@@ -506,7 +508,10 @@ export function EventFormModal({
                 canManage={canManageOrganizers}
                 list={organizers}
               />
-            </Field>
+              {errors.organizer_name?.message && (
+                <p className="mt-1 text-xs text-red-500">{errors.organizer_name.message}</p>
+              )}
+            </div>
           </div>
 
           {/* Locked selects skip `register` (disabled inputs drop from submit); the defaults carry the value. */}

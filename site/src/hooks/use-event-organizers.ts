@@ -8,11 +8,14 @@ import type { EventOrganizer } from '../types/event'
 
 type ChangeResult = { success: true } | { success: false; message: string }
 
+/** Carries the new id so a sub item can be added under a parent created in the same save. */
+export type AddResult = { success: true; organizerId: string } | { success: false; message: string }
+
 export interface EventOrganizersState {
   organizers: EventOrganizer[]
   loading: boolean
   error: string | null
-  add: (name: string, parentId?: string) => Promise<ChangeResult>
+  add: (name: string, parentId?: string) => Promise<AddResult>
   remove: (organizerId: string) => Promise<ChangeResult>
 }
 
@@ -37,7 +40,7 @@ export function useEventOrganizers(): EventOrganizersState {
     }
   }, [])
 
-  const add = useCallback(async (name: string, parentId?: string): Promise<ChangeResult> => {
+  const add = useCallback(async (name: string, parentId?: string): Promise<AddResult> => {
     const result = await addEventOrganizer(name, parentId)
     if (!result.success || !result.data) {
       return { success: false, message: result.message ?? 'Unable to add the organizer' }
@@ -58,7 +61,7 @@ export function useEventOrganizers(): EventOrganizersState {
           )
         : [...current, created].sort(byName),
     )
-    return { success: true }
+    return { success: true, organizerId: created.organizer_id }
   }, [])
 
   const remove = useCallback(async (organizerId: string): Promise<ChangeResult> => {
