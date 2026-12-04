@@ -476,26 +476,44 @@ export class EventsRepository {
     });
   }
 
-  /** Cancelled rows untouched; returns counts for the log. */
+  /**
+   * Cancelled rows untouched. Returns counts for the log and the events that just
+   * ended, so their attendance can be ruled straight away.
+   */
   async advanceStatuses(now: Date) {
-    const [completed, ongoing] = await this.prisma.$transaction([
-      this.prisma.event.updateMany({
+    return this.prisma.$transaction(async (tx) => {
+      const ending = {
+        status: { in: [EventStatus.Upcoming, EventStatus.Ongoing] },
+        event_ended: { lte: now },
+      };
+      const ended = await tx.event.findMany({
+        where: ending,
+        select: { event_id: true, event_ended: true },
+      });
+      const completed = await tx.event.updateMany({
         where: {
-          status: { in: [EventStatus.Upcoming, EventStatus.Ongoing] },
-          event_ended: { lte: now },
+          ...ending,
+          event_id: { in: ended.map((event) => event.event_id) },
         },
         data: { status: EventStatus.Completed },
-      }),
-      this.prisma.event.updateMany({
+      });
+      const ongoing = await tx.event.updateMany({
         where: {
           status: EventStatus.Upcoming,
           event_started: { lte: now },
           event_ended: { gt: now },
         },
         data: { status: EventStatus.Ongoing },
-      }),
-    ]);
-    return { ongoing: ongoing.count, completed: completed.count };
+      });
+      return {
+        ongoing: ongoing.count,
+        completed: completed.count,
+        endedEvents: ended.map((event) => ({
+          eventId: event.event_id,
+          endedAt: event.event_ended,
+        })),
+      };
+    });
   }
 
   /** Registered volunteers and accepted beneficiaries; donors are not registered participants. */
