@@ -17,6 +17,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mobile/core/constants/app_copy.dart';
 import 'package:mobile/core/services/api_client.dart';
 import 'package:mobile/core/services/auth_session.dart';
 import 'package:mobile/core/session/donor_session.dart';
@@ -340,7 +341,7 @@ void main() {
     });
 
     test(
-      'a network failure is wrapped in a "Cannot reach API" ApiException',
+      'a network failure is wrapped in a "check your internet connection" ApiException',
       () async {
         final service = DonorAuthService(
           apiClient: ApiClient(
@@ -356,7 +357,7 @@ void main() {
             isA<ApiException>().having(
               (e) => e.message,
               'message',
-              contains('Cannot reach API at $_origin$_registerEmailPath'),
+              AppCopy.networkError,
             ),
           ),
         );

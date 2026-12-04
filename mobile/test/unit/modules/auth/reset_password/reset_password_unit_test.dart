@@ -14,6 +14,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mobile/core/constants/app_copy.dart';
 import 'package:mobile/core/models/password_policy.dart';
 import 'package:mobile/core/services/auth_session.dart';
 import 'package:mobile/features/auth/presentation/providers/password_policy_provider.dart';
@@ -475,9 +476,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.textContaining(
-            'Cannot reach API at $_origin/v1/auth/reset-password',
-          ),
+          find.textContaining(AppCopy.networkError),
           findsOneWidget,
         );
         expect(pop.popped, isFalse);
