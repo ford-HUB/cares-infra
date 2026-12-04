@@ -498,6 +498,39 @@ export class EventsRepository {
     return { ongoing: ongoing.count, completed: completed.count };
   }
 
+  /**
+   * Registered volunteers and accepted beneficiaries, one row per sign-in email.
+   * Restricted accounts are left out; donors are not registered participants.
+   */
+  async findRegisteredContacts(
+    eventId: number,
+  ): Promise<{ email: string; firstname: string }[]> {
+    const [attendance, requests] = await Promise.all([
+      this.prisma.eventAttendance.findMany({
+        where: { event_id: eventId },
+        select: { user_id: true },
+      }),
+      this.prisma.userRequest.findMany({
+        where: { event_id: eventId, kind: 'EVENT_JOIN', status: 'ACCEPTED' },
+        select: { user_id: true },
+      }),
+    ]);
+    const userIds = [
+      ...new Set([...attendance, ...requests].map((row) => row.user_id)),
+    ];
+    if (userIds.length === 0) return [];
+
+    const accounts = await this.prisma.account.findMany({
+      where: { user_id: { in: userIds }, is_restricted: false },
+      select: { email: true, user: { select: { firstname: true } } },
+      distinct: ['email'],
+    });
+    return accounts.map((account) => ({
+      email: account.email,
+      firstname: account.user.firstname,
+    }));
+  }
+
   async updateStatus(id: number, status: EventStatus) {
     return this.prisma.event.update({
       where: { event_id: id },

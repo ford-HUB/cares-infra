@@ -124,6 +124,18 @@ export async function cancelEvent(id: number) {
   }
 }
 
+/** Puts a cancelled event back on; the server notifies and emails registered participants. */
+export async function reopenEvent(id: number) {
+  try {
+    const { data: body } = await apiClient.patch<ApiEnvelope<CaresEvent>>(
+      `/api/v1/events/${id}/reopen`,
+    )
+    return { success: true as const, data: body.data }
+  } catch (error) {
+    return { success: false as const, message: parseApiError(error), data: null }
+  }
+}
+
 export async function updateEventDonations(id: number, options: DonationOptionsPayload) {
   try {
     const { data: body } = await apiClient.patch<ApiEnvelope<CaresEvent>>(

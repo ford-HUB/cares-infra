@@ -158,6 +158,19 @@ export class EventsSiteController {
     return this.eventsSiteService.cancelEvent(caller, id, context);
   }
 
+  /** Registered participants are notified and emailed that it is back on. */
+  @Patch(':id/reopen')
+  @RequirePermission(PermissionKey.EVENTS_UPDATE)
+  @ResponseMessage('Event re-opened')
+  @ZSerialize(EventResponseSchema)
+  async reopenEvent(
+    @CurrentUser() caller: JwtPayload,
+    @ZParam('id', EventIdParamSchema) id: number,
+    @RequestContext() context: RequestContextDto,
+  ): Promise<EventDto> {
+    return this.eventsSiteService.reopenEvent(caller, id, context);
+  }
+
   @Delete(':id')
   @RequirePermission(PermissionKey.EVENTS_DELETE)
   @ResponseMessage('Event deleted')

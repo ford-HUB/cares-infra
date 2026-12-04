@@ -31,6 +31,7 @@ import {
   UpdateDonationsDto,
   UpdateEventDto,
 } from '../dto/events-site-dto';
+import { EmailScheduler } from '../../../schedulers/jobs/email-scheduler';
 import { NotificationScheduler } from '../../../schedulers/jobs/notification-scheduler';
 import { EventsRepository } from '../repositories/events-repository';
 import {
@@ -56,6 +57,7 @@ export class EventsSiteService {
     private readonly s3Service: S3Service,
     private readonly auditLogRecorder: AuditLogRecorder,
     private readonly notificationScheduler: NotificationScheduler,
+    private readonly emailScheduler: EmailScheduler,
   ) {}
 
   async listEvents(): Promise<EventDto[]> {
@@ -317,6 +319,8 @@ export class EventsSiteService {
       id,
       EventStatus.Cancelled,
     );
+    // Per cancellation: after a re-open the event can be cancelled again.
+    const cancelledKey = `event-cancelled:${id}:${updated.updatedAt.getTime()}`;
 
     await this.notificationScheduler.publishToEventParticipants(id, {
       volunteers: {
@@ -325,7 +329,7 @@ export class EventsSiteService {
         category: NotificationCategory.EVENT,
         tone: NotificationTone.ATTENTION,
         href: `/events/${id}`,
-        dedupeKey: `event-cancelled:${id}`,
+        dedupeKey: cancelledKey,
       },
       beneficiaries: {
         title: `${updated.title} was cancelled`,
@@ -333,7 +337,7 @@ export class EventsSiteService {
         category: NotificationCategory.EVENT,
         tone: NotificationTone.ATTENTION,
         href: `/events/${id}`,
-        dedupeKey: `event-cancelled:${id}`,
+        dedupeKey: cancelledKey,
       },
       donors: {
         title: `${updated.title} was cancelled`,
@@ -342,7 +346,7 @@ export class EventsSiteService {
         category: NotificationCategory.DONATION,
         tone: NotificationTone.ATTENTION,
         href: `/events/${id}`,
-        dedupeKey: `event-cancelled:${id}`,
+        dedupeKey: cancelledKey,
       },
     });
 
@@ -369,6 +373,116 @@ export class EventsSiteService {
     });
 
     return this.mapToDto(updated);
+  }
+
+  /**
+   * Puts a cancelled event back on the calendar. Registered participants get a
+   * notice and an email with the schedule; registrations were never removed.
+   */
+  async reopenEvent(
+    caller: JwtPayload,
+    id: number,
+    context: RequestContextDto = {},
+  ): Promise<EventDto> {
+    const existing = await this.eventsRepository.findById(id);
+    if (!existing) {
+      throw new NotFoundException('Event not found');
+    }
+    if (existing.status !== EventStatus.Cancelled) {
+      throw new BadRequestException('Only a cancelled event can be re-opened');
+    }
+    if (isInHousekeeping(existing)) {
+      throw new BadRequestException(
+        'This event has moved to housekeeping and can no longer be re-opened',
+      );
+    }
+    if (existing.event_ended.getTime() <= Date.now()) {
+      throw new BadRequestException(
+        'This event has already ended, so it cannot be re-opened',
+      );
+    }
+
+    const updated = await this.eventsRepository.updateStatus(
+      id,
+      this.deriveStatus(existing.event_started, existing.event_ended),
+    );
+
+    const when = `${formatEventStart(updated.event_started)} at ${updated.location}`;
+    const reopenedKey = `event-reopened:${id}:${updated.updatedAt.getTime()}`;
+    await this.notificationScheduler.publishToEventParticipants(id, {
+      volunteers: {
+        title: `${updated.title} is back on`,
+        description: `The event is open again: ${when}. Your registration still stands, so we hope to see you there.`,
+        category: NotificationCategory.EVENT,
+        tone: NotificationTone.ATTENTION,
+        href: `/events/${id}`,
+        dedupeKey: reopenedKey,
+      },
+      beneficiaries: {
+        title: `${updated.title} is back on`,
+        description: `The event is open again: ${when}. Your place is still reserved.`,
+        category: NotificationCategory.EVENT,
+        tone: NotificationTone.ATTENTION,
+        href: `/events/${id}`,
+        dedupeKey: reopenedKey,
+      },
+      donors: {
+        title: `${updated.title} is back on`,
+        description: `The campaign you gave to is open again: ${when}.`,
+        category: NotificationCategory.DONATION,
+        tone: NotificationTone.ATTENTION,
+        href: `/events/${id}`,
+        dedupeKey: reopenedKey,
+      },
+    });
+    const emailed = await this.emailReopened(updated);
+
+    await this.auditLogRecorder.record({
+      action: 'event.reopened',
+      description: `Re-opened the event "${updated.title}"`,
+      category: 'EVENT',
+      // Registered participants are told the event is back on.
+      severity: 'NOTICE',
+      actor: caller,
+      targetType: 'event',
+      targetLabel: updated.title,
+      targetId: String(updated.event_id),
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+      changes: [
+        {
+          field: 'status',
+          before: existing.status,
+          after: updated.status,
+        },
+      ],
+      metadata: { emailed: String(emailed) },
+    });
+
+    return this.mapToDto(updated);
+  }
+
+  /** One queued email per registered participant; returns how many were queued. */
+  private async emailReopened(event: StoredEvent): Promise<number> {
+    const contacts = await this.eventsRepository.findRegisteredContacts(
+      event.event_id,
+    );
+    for (const contact of contacts) {
+      await this.emailScheduler.enqueue({
+        to: contact.email,
+        subject: `Good news: ${event.title} is back on`,
+        template: 'event-reopened.html',
+        data: {
+          username: contact.firstname || contact.email,
+          title: event.title,
+          starts: formatEventDateTime(event.event_started),
+          ends: formatEventDateTime(event.event_ended),
+          location: event.location,
+          organizer: event.organizer_name,
+        },
+      });
+    }
+    return contacts.length;
   }
 
   async deleteEvent(
@@ -705,7 +819,7 @@ function eventCalendarDay(date: Date): string {
   }).format(date);
 }
 
-/** Housekeeping is checked first so a cancelled event gets the right reason. */
+/** Housekeeping is checked first so a closed event gets the right reason. */
 function assertEditable(event: {
   status: EventStatus;
   event_ended: Date;
@@ -714,6 +828,12 @@ function assertEditable(event: {
   if (isInHousekeeping(event)) {
     throw new BadRequestException(
       'This event has moved to housekeeping and can no longer be edited',
+    );
+  }
+  // Saving would re-derive the status from the dates and quietly re-open it.
+  if (event.status === EventStatus.Cancelled) {
+    throw new BadRequestException(
+      'This event is cancelled. Re-open it before making changes',
     );
   }
   if (isCompletedEvent(event)) {
@@ -729,6 +849,19 @@ function assertStartNotBeforeToday(start: Date): void {
       'The event cannot start on a day that has already passed',
     );
   }
+}
+
+/** Full date for emails, e.g. "Saturday, December 12, 2026, 8:00 AM". */
+function formatEventDateTime(date: Date): string {
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: process.env.TZ || 'Asia/Manila',
+  }).format(date);
 }
 
 function formatEventStart(date: Date): string {

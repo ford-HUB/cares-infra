@@ -115,6 +115,11 @@ export function isEventCompleted(event: { status: EventStatus; event_ended: stri
   return event.status !== 'Cancelled' && dayjs(event.event_ended).isBefore(dayjs())
 }
 
+/** Past its end time; a cancelled event can then no longer be re-opened (the server refuses too). */
+export function hasEventEnded(event: { event_ended: string }): boolean {
+  return !dayjs(event.event_ended).isAfter(dayjs())
+}
+
 /** Closed (completed or cancelled) events stay in the main list this long; matches the server. */
 export const HOUSEKEEPING_BUFFER_DAYS = 3
 

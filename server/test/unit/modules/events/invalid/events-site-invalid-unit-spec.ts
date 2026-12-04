@@ -426,7 +426,7 @@ import {
         const repository = autoMock<any>({
           create: jest.fn(async (dto: object) => ({ event_id: 1, participants: 0, ...dto })),
         });
-        const service = new EventsSiteService(repository, s3, autoMock<any>(), autoMock<any>());
+        const service = new EventsSiteService(repository, s3, autoMock<any>(), autoMock<any>(), autoMock<any>());
         return { service, s3, repository };
       };
 

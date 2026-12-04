@@ -20,6 +20,7 @@ import type { EventTableRow } from '../../types/event'
 import { exportEventsPdf } from '../../utils/export-events-pdf'
 import { CancelEventModal } from './modals/cancel-event-modal'
 import { DeleteEventModal } from './modals/delete-event-modal'
+import { ReopenEventModal } from './modals/reopen-event-modal'
 import { EventDetailModal, formatEventRow } from './modals/event-detail-modal'
 import { EventFormModal } from './modals/event-form-modal'
 import { EventActionsMenu } from './ui/event-actions-menu'
@@ -33,7 +34,7 @@ interface ActionMenuState {
 }
 
 export function ManageEvents() {
-  const { events, loading, initialized, error, fetchEvents, removeEvent, cancelEvent } =
+  const { events, loading, initialized, error, fetchEvents, removeEvent, cancelEvent, reopenEvent } =
     useEventStore()
 
   // Coordinators are scoped to their profile's college: list filtered, category/department pinned.
@@ -80,6 +81,8 @@ export function ManageEvents() {
     eventName: string
     eventCode: number | null
   }>({ isOpen: false, eventName: '', eventCode: null })
+  const [reopenRow, setReopenRow] = useState<EventTableRow | null>(null)
+  const [reopening, setReopening] = useState(false)
   const [actionMenu, setActionMenu] = useState<ActionMenuState | null>(null)
 
   useEffect(() => {
@@ -196,6 +199,14 @@ export function ManageEvents() {
     if (!cancelState.eventCode) return
     await cancelEvent(cancelState.eventCode)
     setCancelState({ isOpen: false, eventName: '', eventCode: null })
+  }
+
+  const handleReopen = async () => {
+    if (!reopenRow || reopening) return
+    setReopening(true)
+    await reopenEvent(reopenRow.event_id)
+    setReopening(false)
+    setReopenRow(null)
   }
 
   /** Exports the list as shown: same rows, same order, filters spelled out. */
@@ -315,6 +326,7 @@ export function ManageEvents() {
                   })
               : undefined
           }
+          onReopen={canUpdate ? setReopenRow : undefined}
           onDelete={
             canDelete
               ? (event) =>
@@ -380,6 +392,15 @@ export function ManageEvents() {
         eventName={cancelState.eventName}
         onClose={() => setCancelState({ isOpen: false, eventName: '', eventCode: null })}
         onConfirm={() => void handleCancel()}
+      />
+
+      <ReopenEventModal
+        isOpen={reopenRow !== null}
+        eventName={reopenRow?.title ?? ''}
+        participants={reopenRow?.currentParticipants ?? 0}
+        loading={reopening}
+        onClose={() => setReopenRow(null)}
+        onConfirm={() => void handleReopen()}
       />
 
       <DeleteEventModal
