@@ -45,6 +45,9 @@ class _AppFlowState extends ConsumerState<AppFlow>
 
   bool _showLeading = false;
   bool _showLogin = false;
+
+  /// Why the saved session was refused at launch; login shows it as a notice.
+  String? _sessionEndedMessage;
   bool _introDone = false;
   bool _assetsWarmed = false;
 
@@ -158,20 +161,12 @@ class _AppFlowState extends ConsumerState<AppFlow>
   }
 
   void _handOffToLogin({String? message}) {
-    setState(() => _showLogin = true);
+    setState(() {
+      _showLogin = true;
+      _sessionEndedMessage = message;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _handoffController.forward();
-      if (message == null) return;
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(message),
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 6),
-          ),
-        );
+      if (mounted) _handoffController.forward();
     });
   }
 
@@ -279,6 +274,7 @@ class _AppFlowState extends ConsumerState<AppFlow>
             // designed.
             if (_showLogin)
               LoginScreen(
+                sessionEndedMessage: _sessionEndedMessage,
                 onHeaderPullStart: _onPullStart,
                 onHeaderPullUpdate: _onPullUpdate,
                 onHeaderPullEnd: _onPullEnd,

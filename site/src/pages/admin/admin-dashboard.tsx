@@ -45,7 +45,7 @@ export function AdminDashboard() {
   if (!initialized || (loading && !overview)) {
     return (
       <ContentShell>
-        <OverviewSkeleton isCoordinator={isCoordinator} />
+        <OverviewSkeleton isCoordinator={isCoordinator} showLiveEvents={isCoordinator || isDirector} />
       </ContentShell>
     )
   }

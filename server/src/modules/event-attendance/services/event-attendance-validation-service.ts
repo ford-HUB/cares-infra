@@ -57,6 +57,17 @@ export class EventAttendanceValidationService {
     await this.validateEvent(event, [userId]);
   }
 
+  /** Null when the event is gone or was moved and hasn't ended yet. */
+  async validateEndedEvent(
+    eventId: number,
+    now = new Date(),
+  ): Promise<ValidationSummary | null> {
+    const event =
+      await this.eventAttendanceRepository.findEventForValidation(eventId);
+    if (!event || event.event_ended > now) return null;
+    return this.validateEvent(event);
+  }
+
   async sweepEndedEvents(now = new Date()): Promise<ValidationSummary[]> {
     const eventIds =
       await this.eventAttendanceRepository.findEndedEventIdsWithPending(now);

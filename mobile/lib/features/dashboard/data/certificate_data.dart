@@ -17,6 +17,8 @@ class CaresCertificate {
     required this.issuedDate,
     required this.certificateNumber,
     required this.hoursCompleted,
+    this.verificationCode = '',
+    this.verificationUrl = '',
     this.eventDate,
     this.eventId,
     this.recipientName = '',
@@ -38,6 +40,8 @@ class CaresCertificate {
       organization: json['organization'] as String? ?? '',
       issuedDate: DateTime.parse(json['issued_at'] as String).toLocal(),
       certificateNumber: json['certificate_number'] as String? ?? '',
+      verificationCode: json['verification_code'] as String? ?? '',
+      verificationUrl: json['verification_url'] as String? ?? '',
       hoursCompleted: (json['hours_rendered'] as num?)?.toDouble() ?? 0,
       eventDate: json['event_date'] == null
           ? null
@@ -63,6 +67,13 @@ class CaresCertificate {
   final String organization;
   final DateTime issuedDate;
   final String certificateNumber;
+
+  /// Printed under the QR, e.g. `CERT-2026-000123-7F3A9C21`; anyone can check
+  /// it on the public verify page.
+  final String verificationCode;
+
+  /// What the QR encodes. Empty for an older server, which hides the mark.
+  final String verificationUrl;
   final double hoursCompleted;
 
   final DateTime? eventDate;
@@ -157,7 +168,7 @@ CARES — ${headline.isEmpty ? 'Certificate' : headline}
 
 Certificate: $title
 Certificate No.: $certificateNumber
-
+${verificationCode.isEmpty ? '' : 'Verification code: $verificationCode\nVerify at: $verificationUrl\n'}
 ${body.isEmpty ? 'This certifies that $recipient has successfully completed volunteer service for $eventName.' : body}
 
 $eventName

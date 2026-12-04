@@ -44,6 +44,33 @@ export interface ActivityEntry {
   createdAt: string
 }
 
+export type LiveEventState = 'ongoing' | 'upcoming'
+
+/** Running now, or starting later today. */
+export interface LiveEvent {
+  id: number
+  title: string
+  location: string
+  department: string | null
+  category: string
+  organizerName: string
+  state: LiveEventState
+  startsAt: string
+  endsAt: string
+  capacity: number
+  registered: number
+  /** Registrations with an in-geofence reading so far. */
+  checkedIn: number
+  /** Attendance already credited. */
+  completed: number
+  acceptsFunds: boolean
+  acceptsGoods: boolean
+  /** CONFIRMED donations only. */
+  donationsConfirmed: number
+  /** Whole pesos. */
+  donationsAmount: number
+}
+
 export interface AdminOverviewData {
   /** Days; decided by the server. */
   recentDays: number
@@ -52,6 +79,7 @@ export interface AdminOverviewData {
   attendance: AttendanceCounts
   queues: QueueCounts
   activity: ActivityEntry[]
+  liveEvents: LiveEvent[]
   generatedAt: string
 }
 
@@ -70,6 +98,7 @@ export interface DepartmentOverviewData {
   events: EventCounts
   attendance: AttendanceCounts
   reports: ReportCounts
+  liveEvents: LiveEvent[]
   generatedAt: string
 }
 

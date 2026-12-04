@@ -8,15 +8,18 @@ import {
 } from '../../../infastructures/prisma/common/client';
 import { resolveDepartmentScope } from '../../../shared/constants/departments';
 import { DurationUtils } from '../../../shared/utils/duration-utils';
+import { startOfNextZonedDay } from '../../../shared/utils/zoned-date-utils';
 import type {
   AdminOverviewDto,
   AttendanceCountsDto,
   DepartmentOverviewDto,
   EventCountsDto,
+  LiveEventDto,
 } from '../dto/overview-site-dto';
 import { OverviewRepository } from '../repositories/overview-repository';
 import {
   OVERVIEW_ACTIVITY_LIMIT,
+  OVERVIEW_LIVE_EVENT_LIMIT,
   OVERVIEW_RECENT_DAYS,
 } from '../validators/overview-site-validator';
 
@@ -59,6 +62,7 @@ export class OverviewSiteService {
       openSupportTickets,
       certificatesDistributing,
       activity,
+      liveEvents,
     ] = await Promise.all([
       this.repository.countUsersByRole(RoleType.VOLUNTEER),
       this.repository.countVerifiedVolunteers(),
@@ -72,6 +76,7 @@ export class OverviewSiteService {
       this.repository.countOpenSupportTickets(),
       this.repository.countCertificatesDistributing(),
       this.repository.findRecentActivity(OVERVIEW_ACTIVITY_LIMIT),
+      this.liveEvents(now),
     ]);
 
     return {
@@ -99,6 +104,7 @@ export class OverviewSiteService {
         outcome: entry.outcome,
         created_at: entry.createdAt.toISOString(),
       })),
+      live_events: liveEvents,
       generated_at: now.toISOString(),
     };
   }
@@ -119,6 +125,7 @@ export class OverviewSiteService {
         events: EMPTY_EVENTS,
         attendance: EMPTY_ATTENDANCE,
         reports: { under_review: 0, approved: 0, returned: 0 },
+        live_events: [],
         generated_at: now.toISOString(),
       };
     }
@@ -132,13 +139,14 @@ export class OverviewSiteService {
       ? { department: scope.code }
       : { submitted_by_user_id: userId };
 
-    const [volunteers, newVolunteers, events, attendance, reports] =
+    const [volunteers, newVolunteers, events, attendance, reports, liveEvents] =
       await Promise.all([
         this.repository.countUsersByRole(RoleType.VOLUNTEER, volunteerScope),
         this.repository.countVolunteersCreatedSince(since, volunteerScope),
         this.eventCounts(now, since, eventScope),
         this.attendanceCounts(since, { event: eventScope }),
         this.repository.countReportsByStatus(reportScope),
+        this.liveEvents(now, eventScope),
       ]);
 
     return {
@@ -153,6 +161,7 @@ export class OverviewSiteService {
         approved: reports.byStatus[MonthlyReportStatus.APPROVED] ?? 0,
         returned: reports.byStatus[MonthlyReportStatus.RETURNED] ?? 0,
       },
+      live_events: liveEvents,
       generated_at: now.toISOString(),
     };
   }
@@ -176,6 +185,47 @@ export class OverviewSiteService {
       cancelled: counts.byStatus[EventStatus.Cancelled] ?? 0,
       starting_soon: startingSoon,
     };
+  }
+
+  /** Running now, then the rest of today, with registrations, check-ins and confirmed donations. */
+  private async liveEvents(
+    now: Date,
+    where: Prisma.EventWhereInput = {},
+  ): Promise<LiveEventDto[]> {
+    const events = await this.repository.findLiveEvents(
+      now,
+      startOfNextZonedDay(now),
+      OVERVIEW_LIVE_EVENT_LIMIT,
+      where,
+    );
+    const ids = events.map((event) => event.event_id);
+    const [attendance, donations] = await Promise.all([
+      this.repository.liveAttendanceByEvent(ids),
+      this.repository.confirmedDonationsByEvent(ids),
+    ]);
+    return events.map((event) => {
+      const counts = attendance.get(event.event_id);
+      const given = donations.get(event.event_id);
+      return {
+        event_id: event.event_id,
+        title: event.title,
+        location: event.location,
+        department: event.department,
+        category: event.category,
+        organizer_name: event.organizer_name,
+        state: event.event_started <= now ? 'Ongoing' : 'Upcoming',
+        event_started: event.event_started.toISOString(),
+        event_ended: event.event_ended.toISOString(),
+        max_participants: event.max_participants,
+        registered: counts?.registered ?? 0,
+        checked_in: counts?.checkedIn ?? 0,
+        completed: counts?.completed ?? 0,
+        funds_donation: event.funds_donation,
+        goods_donation: event.goods_donation,
+        donations_confirmed: given?.count ?? 0,
+        donations_amount: given?.amount ?? 0,
+      };
+    });
   }
 
   private async attendanceCounts(

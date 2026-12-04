@@ -56,6 +56,24 @@ import {
 import { RankingsBoardService } from '../../rankings/services/rankings-board-service';
 import { unlockedRoles } from '../../../shared/utils/unlocked-roles';
 
+/** The school record typed on the edit screen, or null when the form didn't send one. */
+function schoolEditOf(data: UpdateMobileProfileDto) {
+  if (
+    data.school_id_number === undefined ||
+    data.school_department === undefined ||
+    data.school_major === undefined
+  ) {
+    return null;
+  }
+  return {
+    id_number: data.school_id_number,
+    department: data.school_department,
+    major: data.school_major,
+    // Non-teaching staff have no year level; the ID scan stores the same.
+    year_level: data.school_year_level?.trim() || 'N/A',
+  };
+}
+
 /** [viewRole] if given, else the registered role's side. Staff only have the Volunteer side. */
 function resolveProfilingRole(
   registeredRole: RoleType,
@@ -162,6 +180,10 @@ export class ProfileMobileService {
     }
     const registeredRole = existing.role.type;
     const avatarRole = resolveProfilingRole(registeredRole, viewRole);
+    if (avatarRole === RoleType.BENEFICIARY) {
+      // Locked to the proof of residency; only the residency review changes it.
+      data = { ...data, current_address: undefined };
+    }
 
     const phoneOwner = await this.profileRepository.findPhoneOwner(
       data.phone_number,
@@ -169,6 +191,19 @@ export class ProfileMobileService {
     );
     if (phoneOwner) {
       throw new ConflictException('Phone number is already in use');
+    }
+
+    const school = schoolEditOf(data);
+    const current = existing.user_school_info[0];
+    const schoolChanged =
+      school !== null &&
+      (!current ||
+        current.id_number !== school.id_number ||
+        current.department.name !== school.department ||
+        current.major.name !== school.major ||
+        current.year_level.name !== school.year_level);
+    if (school) {
+      await this.assertSchoolEditable(userId, existing, school.id_number);
     }
 
     // Per-side photo. The registered role mirrors onto `User.avatar` for portal views;
@@ -183,6 +218,9 @@ export class ProfileMobileService {
       ...data,
       ...(mirrorToUser ? { avatar: avatarUrl } : {}),
     });
+    if (school && schoolChanged) {
+      await this.profileRepository.updateSchoolRecord(userId, school);
+    }
     if (avatarUrl !== undefined) {
       await this.profileRepository.upsertRoleAvatar(
         userId,
@@ -201,6 +239,34 @@ export class ProfileMobileService {
       if (mirrorToUser) {
         await this.profileCacheService.invalidateAsset(userId, 'avatar');
       }
+    }
+
+    if (audit && schoolChanged) {
+      // Typed instead of read off a new ID scan, so it is recorded on its own.
+      await this.auditLogRecorder.record({
+        action: 'profile.school-record.updated',
+        description: 'School record edited by hand',
+        category: 'VERIFICATION',
+        actor: audit.actor,
+        targetType: 'user',
+        targetLabel: audit.actor.email,
+        targetId: userId,
+        ipAddress: audit.context.ipAddress,
+        userAgent: audit.context.userAgent,
+        source: 'MOBILE',
+        changes: [
+          ['id_number', current?.id_number, school.id_number],
+          ['department', current?.department.name, school.department],
+          ['major', current?.major.name, school.major],
+          ['year_level', current?.year_level.name, school.year_level],
+        ]
+          .filter(([, before, after]) => before !== after)
+          .map(([field, before, after]) => ({
+            field,
+            before: before ?? '',
+            after: after ?? '',
+          })),
+      });
     }
 
     if (audit) {
@@ -267,6 +333,39 @@ export class ProfileMobileService {
 
   private roleAvatarKind(role: MobileRoleType): ProfileAssetKind {
     return `avatar:${role}`;
+  }
+
+  /**
+   * Volunteers (and a student beneficiary's Volunteer side) with a scanned school
+   * record. Only a changed student ID is checked against other accounts, so an
+   * older duplicate on file doesn't block saving the rest of the profile.
+   */
+  private async assertSchoolEditable(
+    userId: string,
+    existing: MobileProfileRow,
+    idNumber: string,
+  ): Promise<void> {
+    const isStudentBeneficiary =
+      existing.role.type === RoleType.BENEFICIARY &&
+      existing.beneficiary_type === BeneficiaryType.STUDENT;
+    if (existing.role.type !== RoleType.VOLUNTEER && !isStudentBeneficiary) {
+      throw new ForbiddenException('Only volunteers carry a school record');
+    }
+    if (existing.user_school_info.length === 0) {
+      throw new BadRequestException(
+        'Scan your UCLM ID first to add a school record',
+      );
+    }
+    if (existing.user_school_info[0].id_number === idNumber) return;
+    const owner = await this.profileRepository.findIdNumberOwner(
+      idNumber,
+      userId,
+    );
+    if (owner) {
+      throw new ConflictException(
+        'This student ID is already registered to another account',
+      );
+    }
   }
 
   /** Same session as registration, so the ID and face are already validated. Values are OCR-only by design. */

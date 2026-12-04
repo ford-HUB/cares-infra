@@ -17,6 +17,10 @@ import {
 } from '../repositories/certificates-repository';
 import { fillCertificateText, fillValuesOf } from './certificate-fill';
 import { withCertificateStorage } from './certificate-storage-guard';
+import {
+  verificationCodeFor,
+  verificationUrlFor,
+} from './certificate-verification-code';
 
 type Category = IssuedCertificateDto['category'];
 type Orientation = IssuedCertificateDto['orientation'];
@@ -121,9 +125,16 @@ function toDto(row: IssuedCertificateRow): IssuedCertificateDto {
     row.issued_certificate_id,
   );
 
+  const verificationCode = verificationCodeFor(
+    row.certificate_number,
+    row.issued_certificate_id,
+  );
+
   return {
     id: row.issued_certificate_id,
     certificate_number: row.certificate_number,
+    verification_code: verificationCode,
+    verification_url: verificationUrlFor(verificationCode),
     deployment_id: row.certificate_deployment_id,
     event_id: row.event_id,
     template_name: row.template_name,

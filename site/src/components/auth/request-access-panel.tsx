@@ -1,4 +1,4 @@
-import { FileText, Mail, Send, User } from 'lucide-react'
+import { FileText, Loader2, Mail, Send, User } from 'lucide-react'
 import { useRequestAccessForm } from '../../hooks/use-request-access-form'
 import { AttachmentUpload } from './ui/attachment-upload'
 import { AuthModalHeader } from './ui/auth-modal-header'
@@ -101,10 +101,15 @@ export function RequestAccessPanel({ onSignIn }: RequestAccessPanelProps) {
         <button
           type="submit"
           disabled={submitting}
+          aria-busy={submitting}
           style={modalReveal(8).style}
           className={cn(modalReveal(8).className, 'mt-1 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/30 bg-gradient-to-b from-green-700 to-[var(--cares-primary)] py-3 text-sm font-bold text-white shadow-[0_10px_22px_-10px_rgba(20,83,45,0.7),inset_0_1px_0_rgba(255,255,255,0.25)] transition-[filter,box-shadow] duration-300 hover:brightness-110 disabled:opacity-60')}
         >
-          <Send className="h-4 w-4" />
+          {submitting ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          ) : (
+            <Send className="h-4 w-4" />
+          )}
           {submitting ? 'Submitting...' : 'Submit access request'}
         </button>
       </form>

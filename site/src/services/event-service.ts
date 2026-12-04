@@ -3,6 +3,9 @@ import type {
   CaresEvent,
   CreateEventPayload,
   DonationOptionsPayload,
+  EventOrganizer,
+  EventRecord,
+  EventRegisteredCounts,
 } from '../types/event'
 import { apiClient, parseApiError } from './api-client'
 
@@ -70,6 +73,15 @@ export async function listEvents() {
   }
 }
 
+export async function fetchEventRecord(id: number) {
+  try {
+    const { data: body } = await apiClient.get<ApiEnvelope<EventRecord>>(`/api/v1/events/${id}/record`)
+    return { success: true as const, data: body.data }
+  } catch (error) {
+    return { success: false as const, message: parseApiError(error), data: null }
+  }
+}
+
 export async function createEvent(payload: CreateEventPayload) {
   try {
     const formData = buildFormData(payload)
@@ -113,6 +125,30 @@ export async function cancelEvent(id: number) {
   }
 }
 
+/** Who a re-open would notify and email. */
+export async function getRegisteredCounts(id: number) {
+  try {
+    const { data: body } = await apiClient.get<ApiEnvelope<EventRegisteredCounts>>(
+      `/api/v1/events/${id}/registered`,
+    )
+    return { success: true as const, data: body.data }
+  } catch (error) {
+    return { success: false as const, message: parseApiError(error), data: null }
+  }
+}
+
+/** Puts a cancelled event back on; the server notifies and emails registered participants. */
+export async function reopenEvent(id: number) {
+  try {
+    const { data: body } = await apiClient.patch<ApiEnvelope<CaresEvent>>(
+      `/api/v1/events/${id}/reopen`,
+    )
+    return { success: true as const, data: body.data }
+  } catch (error) {
+    return { success: false as const, message: parseApiError(error), data: null }
+  }
+}
+
 export async function updateEventDonations(id: number, options: DonationOptionsPayload) {
   try {
     const { data: body } = await apiClient.patch<ApiEnvelope<CaresEvent>>(
@@ -122,5 +158,39 @@ export async function updateEventDonations(id: number, options: DonationOptionsP
     return { success: true as const, data: body.data }
   } catch (error) {
     return { success: false as const, message: parseApiError(error), data: null }
+  }
+}
+
+export async function listEventOrganizers() {
+  try {
+    const { data: body } = await apiClient.get<ApiEnvelope<EventOrganizer[]>>(
+      '/api/v1/event-organizers',
+    )
+    return { success: true as const, data: body.data }
+  } catch (error) {
+    return { success: false as const, message: parseApiError(error), data: [] as EventOrganizer[] }
+  }
+}
+
+/** Without `parentId` the entry is top-level. */
+export async function addEventOrganizer(name: string, parentId?: string) {
+  try {
+    const { data: body } = await apiClient.post<ApiEnvelope<EventOrganizer>>(
+      '/api/v1/event-organizers',
+      parentId ? { name, parent_id: parentId } : { name },
+    )
+    return { success: true as const, data: body.data }
+  } catch (error) {
+    return { success: false as const, message: parseApiError(error), data: null }
+  }
+}
+
+/** Removing a parent removes its sub items too. */
+export async function removeEventOrganizer(organizerId: string) {
+  try {
+    await apiClient.delete(`/api/v1/event-organizers/${encodeURIComponent(organizerId)}`)
+    return { success: true as const }
+  } catch (error) {
+    return { success: false as const, message: parseApiError(error) }
   }
 }

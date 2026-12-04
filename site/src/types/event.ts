@@ -40,6 +40,10 @@ export interface CaresEvent {
   area_sqm?: number | null
   marker_lat?: number | null
   marker_lng?: number | null
+  /** End of a completed event or the cancellation; null while it is still open. */
+  closed_at?: string | null
+  /** From then on the event is listed only under Housekeeping. */
+  housekeeping_at?: string | null
 }
 
 export interface EventTableRow {
@@ -105,4 +109,40 @@ export interface EventMapPin {
   hasImage: boolean
   /** `[lng, lat]` centre of the drawn area. */
   center: [number, number]
+}
+
+/** `GET /api/v1/events/:id/record`: the completed event's housekeeping record. */
+export interface EventRecord {
+  event_id: number
+  status: EventStatus
+  /** True once the event is completed and can no longer be edited. */
+  locked: boolean
+  completed_at: string
+  closed_at: string | null
+  housekeeping_at: string | null
+  last_updated_at: string
+  attendance: {
+    registered: number
+    attended: number
+    absent: number
+    unresolved: number
+    hours_rendered: number
+  }
+  certificates: { issued: number; claimed: number }
+  donations: { confirmed: number; funds_total: number; goods_items: number }
+  evaluations: { submitted: number; average_rating: number | null }
+}
+
+/** Entry in the organizer pick list; only top-level entries carry sub items. */
+/** Registered volunteers and accepted beneficiaries of one event. */
+export interface EventRegisteredCounts {
+  volunteers: number
+  beneficiaries: number
+}
+
+export interface EventOrganizer {
+  organizer_id: string
+  name: string
+  parent_id: string | null
+  children: { organizer_id: string; name: string }[]
 }

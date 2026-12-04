@@ -123,6 +123,13 @@ export type UserInterest = Prisma.UserInterestModel
  */
 export type Event = Prisma.EventModel
 /**
+ * Model EventOrganizer
+ * Pick list behind an event's organizer: a parent (e.g. a department) may hold
+ * sub items (people). Events keep `organizer_name` as text, so removing an entry
+ * never rewrites past events.
+ */
+export type EventOrganizer = Prisma.EventOrganizerModel
+/**
  * Model EventAttendance
  * PENDING until readings arrive and are judged (an offline device may push late).
  */

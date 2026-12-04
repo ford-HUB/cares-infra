@@ -25,8 +25,8 @@ export const CALLER = { sub: 'caller-user-id' };
 export const VALID_EVENT = {
   title: 'Coastal Clean-up Drive',
   description: 'Volunteers clear the shoreline together.',
-  event_started: '2026-12-01T01:00:00.000Z',
-  event_ended: '2026-12-01T05:00:00.000Z',
+  event_started: '2099-12-01T01:00:00.000Z',
+  event_ended: '2099-12-01T05:00:00.000Z',
   location: 'Brgy. Lahug, Cebu City',
   max_participants: 50,
   organizer_name: 'CARES Outreach Office',
@@ -78,6 +78,8 @@ export const EVENT_RESPONSE = {
   area_sqm: null,
   marker_lat: null,
   marker_lng: null,
+  closed_at: null,
+  housekeeping_at: null,
 };
 
 /** Real JPEG magic bytes plus padding; nothing decodes the image. */

@@ -2,7 +2,10 @@ import { Processor } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { EventAttendanceValidationService } from '../../modules/event-attendance/services/event-attendance-validation-service';
-import { ATTENDANCE_JOBS } from '../jobs/attendance-scheduler';
+import {
+  ATTENDANCE_JOBS,
+  type EventVerdictJobData,
+} from '../jobs/attendance-scheduler';
 import { SCHEDULER_QUEUES, SchedulerRunRecorder } from '../scheduler-registry';
 import { CatalogedProcessor } from './base-processor';
 
@@ -18,6 +21,10 @@ export class AttendanceProcessor extends CatalogedProcessor {
   }
 
   async process(job: Job): Promise<void> {
+    if (job.name === ATTENDANCE_JOBS.validateEventAttendance) {
+      await this.ruleEvent(job as Job<EventVerdictJobData>);
+      return;
+    }
     if (job.name !== ATTENDANCE_JOBS.validateEndedAttendance) {
       this.logger.warn(`unknown attendance job "${job.name}" ignored`);
       return;
@@ -36,5 +43,14 @@ export class AttendanceProcessor extends CatalogedProcessor {
         );
       }
     });
+  }
+
+  /** Right after one event ends; a failure retries, then the sweep takes over. */
+  private async ruleEvent(job: Job<EventVerdictJobData>): Promise<void> {
+    const summary = await this.validation.validateEndedEvent(job.data.eventId);
+    if (!summary) return;
+    this.logger.log(
+      `event ${summary.eventId} ruled at its end: ${summary.completed} completed, ${summary.absent} absent, ${summary.awaitingSync} awaiting sync`,
+    );
   }
 }

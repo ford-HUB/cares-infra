@@ -7,6 +7,8 @@ import {
 export const OVERVIEW_RECENT_DAYS = 7;
 /** A glance, not the audit page. */
 export const OVERVIEW_ACTIVITY_LIMIT = 8;
+/** Running now plus the rest of today; the events page holds the full list. */
+export const OVERVIEW_LIVE_EVENT_LIMIT = 12;
 
 /** Split by sign-up role. */
 export const CommunityCountsSchema = z.object({
@@ -59,6 +61,32 @@ export const ActivityEntrySchema = z.object({
   created_at: z.iso.datetime(),
 });
 
+/** An event running now, or starting later today (organizer time zone). */
+export const LiveEventSchema = z.object({
+  event_id: z.number(),
+  title: z.string(),
+  location: z.string(),
+  department: z.string().nullable(),
+  category: z.string(),
+  organizer_name: z.string(),
+  state: z.enum(['Ongoing', 'Upcoming']),
+  event_started: z.iso.datetime(),
+  event_ended: z.iso.datetime(),
+  max_participants: z.number(),
+  /** Every registration, any status. */
+  registered: z.number(),
+  /** Registrations with an in-geofence reading so far. */
+  checked_in: z.number(),
+  /** Attendance already credited. */
+  completed: z.number(),
+  funds_donation: z.boolean(),
+  goods_donation: z.boolean(),
+  /** CONFIRMED donations only. */
+  donations_confirmed: z.number(),
+  /** Whole pesos across CONFIRMED donations. */
+  donations_amount: z.number(),
+});
+
 export const AdminOverviewResponseSchema = z.object({
   recent_days: z.number(),
   community: CommunityCountsSchema,
@@ -66,6 +94,7 @@ export const AdminOverviewResponseSchema = z.object({
   attendance: AttendanceCountsSchema,
   queues: QueueCountsSchema,
   activity: z.array(ActivityEntrySchema),
+  live_events: z.array(LiveEventSchema),
   generated_at: z.iso.datetime(),
 });
 
@@ -84,5 +113,6 @@ export const DepartmentOverviewResponseSchema = z.object({
   events: EventCountsSchema,
   attendance: AttendanceCountsSchema,
   reports: ReportCountsSchema,
+  live_events: z.array(LiveEventSchema),
   generated_at: z.iso.datetime(),
 });

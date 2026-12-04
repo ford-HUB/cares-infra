@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { getPostLoginPath } from '../config/auth-redirect'
 import { useAuthStore } from '../store/auth-store'
+import { useServerReachability } from './use-server-reachability'
 import {
   adminLoginSchema,
   type AdminLoginFormValues,
@@ -14,7 +15,10 @@ export function useAdminLoginForm() {
   const loading = useAuthStore((s) => s.loading)
   const error = useAuthStore((s) => s.error)
   const clearError = useAuthStore((s) => s.clearError)
+  const sessionEndedNotice = useAuthStore((s) => s.sessionEndedNotice)
+  const dismissSessionEndedNotice = useAuthStore((s) => s.dismissSessionEndedNotice)
   const navigate = useNavigate()
+  const { reachable, recheck } = useServerReachability()
 
   const form = useForm<AdminLoginFormValues>({
     resolver: zodResolver(adminLoginSchema),
@@ -37,7 +41,17 @@ export function useAdminLoginForm() {
     const message =
       useAuthStore.getState().error ?? 'Sign in failed. Check your credentials.'
     toast.error(message)
+    void recheck()
   })
 
-  return { form, onSubmit, loading, error }
+  return {
+    form,
+    onSubmit,
+    loading,
+    error,
+    sessionEndedNotice,
+    onDismissSessionEndedNotice: dismissSessionEndedNotice,
+    offline: reachable === false,
+    onRetryConnection: () => void recheck(),
+  }
 }

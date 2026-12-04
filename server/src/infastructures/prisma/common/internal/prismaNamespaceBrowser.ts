@@ -72,6 +72,7 @@ export const ModelName = {
   Interest: 'Interest',
   UserInterest: 'UserInterest',
   Event: 'Event',
+  EventOrganizer: 'EventOrganizer',
   EventAttendance: 'EventAttendance',
   EventLocationPing: 'EventLocationPing',
   Conversation: 'Conversation',
@@ -441,6 +442,17 @@ export const EventScalarFieldEnum = {
 } as const
 
 export type EventScalarFieldEnum = (typeof EventScalarFieldEnum)[keyof typeof EventScalarFieldEnum]
+
+
+export const EventOrganizerScalarFieldEnum = {
+  organizer_id: 'organizer_id',
+  name: 'name',
+  parent_id: 'parent_id',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EventOrganizerScalarFieldEnum = (typeof EventOrganizerScalarFieldEnum)[keyof typeof EventOrganizerScalarFieldEnum]
 
 
 export const EventAttendanceScalarFieldEnum = {

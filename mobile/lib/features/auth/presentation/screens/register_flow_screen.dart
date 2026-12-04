@@ -765,6 +765,7 @@ class _RegisterFlowScreenState extends ConsumerState<RegisterFlowScreen> {
                 ),
                 child: GradientButton(
                   label: _continueLabel,
+                  loading: _isSubmitting,
                   onPressed: _canContinue ? () => unawaited(_next()) : null,
                 ),
               ),
@@ -883,6 +884,10 @@ class _RegisterFlowScreenState extends ConsumerState<RegisterFlowScreen> {
       extractErrorMessage: _ocrExtractError,
       extractionFlags: _extractionFlags,
       onRetry: () => unawaited(_runOcrExtract()),
+      // The ID can't be read: the same manual fallback as an unmatched face.
+      onManualEntry: _supportsManualRegistration && !_isDirectorReviewed
+          ? () => unawaited(_switchToManualFromFaceScan())
+          : null,
       phoneError: _conflictMessageFor(RegistrationConflictField.phoneNumber),
       idNumberError: _conflictMessageFor(RegistrationConflictField.idNumber),
       onChanged: (data) => setState(() {

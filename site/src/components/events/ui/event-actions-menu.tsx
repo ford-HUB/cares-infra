@@ -1,5 +1,6 @@
-import { Ban, Edit2, Eye, Trash2 } from 'lucide-react'
+import { Ban, Edit2, Eye, Lock, RotateCcw, Trash2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { hasEventEnded, isEventCompleted, isInHousekeeping } from '../../../constants/event'
 import type { SessionSuspension } from '../../../types/access-control'
 import type { EventTableRow } from '../../../types/event'
 import { LockedMenuItem } from '../../portal/ui/locked-action'
@@ -12,6 +13,8 @@ interface EventActionsMenuProps {
   /** Write handlers are optional; ones the account lacks are left out of the menu. */
   onEdit?: (event: EventTableRow) => void
   onCancel?: (event: EventTableRow) => void
+  /** Cancelled events only; the caller confirms before anything is sent. */
+  onReopen?: (event: EventTableRow) => void
   onDelete?: (event: EventTableRow) => void
   /** Suspended rights keep their entries, locked and red. */
   updateSuspension?: SessionSuspension
@@ -31,6 +34,7 @@ export function EventActionsMenu({
   onView,
   onEdit,
   onCancel,
+  onReopen,
   onDelete,
   updateSuspension,
   deleteSuspension,
@@ -89,13 +93,32 @@ export function EventActionsMenu({
 
     keyEvent.preventDefault()
     const items = Array.from(
-      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [],
+      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [],
     )
     if (items.length === 0) return
     const current = items.indexOf(document.activeElement as HTMLButtonElement)
     const step = keyEvent.key === 'ArrowDown' ? 1 : -1
     items[(current + step + items.length) % items.length].focus()
   }
+
+  // Completed and housekept events are read-only: no edit, no cancel. A cancelled one is
+  // read-only until re-opened, since saving it would otherwise quietly put it back on.
+  const completed = isEventCompleted(event.rawEvent)
+  const housekept = isInHousekeeping(event.rawEvent)
+  const cancelled = event.status === 'Cancelled'
+  const locked = completed || housekept || cancelled
+  const lockedNote = housekept
+    ? 'Housekeeping · read-only'
+    : cancelled
+      ? 'Cancelled · re-open to edit'
+      : 'Completed · read-only'
+  const lockedReason = housekept
+    ? 'Events in housekeeping can no longer be edited'
+    : cancelled
+      ? 'Re-open the event before editing it'
+      : 'Completed events can no longer be edited'
+  const canReopen = cancelled && !housekept
+  const ended = hasEventEnded(event.rawEvent)
 
   const run = (action: (event: EventTableRow) => void) => () => {
     onClose()
@@ -129,7 +152,22 @@ export function EventActionsMenu({
         View details
       </button>
 
-      {updateSuspension ? (
+      {locked && (onEdit || updateSuspension) ? (
+        <button
+          type="button"
+          role="menuitem"
+          disabled
+          aria-disabled="true"
+          title={lockedReason}
+          className={`${itemClass} cursor-not-allowed text-gray-400 hover:bg-transparent`}
+        >
+          <Lock className="h-4 w-4" />
+          <span className="flex flex-col">
+            Edit event
+            <span className="text-[11px] text-gray-400">{lockedNote}</span>
+          </span>
+        </button>
+      ) : updateSuspension ? (
         <LockedMenuItem suspension={updateSuspension} icon={Edit2} label="Edit event" />
       ) : (
         onEdit && (
@@ -145,11 +183,37 @@ export function EventActionsMenu({
         )
       )}
 
-      {updateSuspension && event.status !== 'Cancelled' && (
+      {canReopen && updateSuspension && (
+        <LockedMenuItem suspension={updateSuspension} icon={RotateCcw} label="Re-open event" />
+      )}
+
+      {canReopen && !updateSuspension && onReopen && (
+        <button
+          type="button"
+          role="menuitem"
+          disabled={ended}
+          aria-disabled={ended}
+          title={ended ? 'This event has already ended' : undefined}
+          className={
+            ended
+              ? `${itemClass} cursor-not-allowed text-gray-400 hover:bg-transparent`
+              : `${itemClass} text-[var(--cares-primary)] hover:bg-[var(--cares-primary)]/5 focus-visible:bg-[var(--cares-primary)]/5`
+          }
+          onClick={ended ? undefined : run(onReopen)}
+        >
+          <RotateCcw className="h-4 w-4" />
+          <span className="flex flex-col">
+            Re-open event
+            {ended && <span className="text-[11px] text-gray-400">Already ended</span>}
+          </span>
+        </button>
+      )}
+
+      {updateSuspension && !completed && event.status !== 'Cancelled' && (
         <LockedMenuItem suspension={updateSuspension} icon={Ban} label="Cancel event" />
       )}
 
-      {!updateSuspension && onCancel && event.status !== 'Cancelled' && (
+      {!updateSuspension && onCancel && !completed && event.status !== 'Cancelled' && (
         <button
           type="button"
           role="menuitem"

@@ -17,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mobile/core/constants/app_copy.dart';
 import 'package:mobile/core/services/api_client.dart';
 import 'package:mobile/core/services/auth_session.dart';
 import 'package:mobile/features/auth/data/auth_registration_service.dart';
@@ -346,7 +347,7 @@ void main() {
       );
     });
 
-    test('a network failure is wrapped in a "Cannot reach API" ApiException',
+    test('a network failure is wrapped in a "check your internet connection" ApiException',
         () async {
       final service = AuthRegistrationService(
         apiClient: ApiClient(
@@ -362,7 +363,7 @@ void main() {
           isA<ApiException>().having(
             (e) => e.message,
             'message',
-            contains('Cannot reach API at $_origin$_sendPath'),
+            AppCopy.networkError,
           ),
         ),
       );

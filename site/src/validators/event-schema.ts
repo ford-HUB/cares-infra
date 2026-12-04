@@ -4,6 +4,7 @@ import {
   EVENT_CATEGORIES,
   EVENT_IMAGE_MAX_BYTES,
   EVENT_IMAGE_MAX_COUNT,
+  isBeforeToday,
 } from '../constants/event'
 
 const categoryEnum = z.enum(
@@ -102,3 +103,22 @@ export const eventFormSchema = z
 
 
 export type EventFormValues = z.infer<typeof eventFormSchema>
+
+/**
+ * Past days are blocked. `keepStart` is the saved start of an event being edited:
+ * an ongoing event already began, so its unchanged start is allowed through.
+ */
+export function buildEventFormSchema(keepStart?: string) {
+  return eventFormSchema
+    .refine(
+      (data) =>
+        !data.event_started ||
+        data.event_started === keepStart ||
+        !isBeforeToday(data.event_started),
+      { message: 'Start cannot be on a day that has already passed', path: ['event_started'] },
+    )
+    .refine((data) => !data.event_ended || !isBeforeToday(data.event_ended), {
+      message: 'End cannot be on a day that has already passed',
+      path: ['event_ended'],
+    })
+}

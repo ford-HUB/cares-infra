@@ -5,6 +5,8 @@ import { LandingSectionRedirect } from "../components/public/landing-section-red
 import { LANDING_SECTION_IDS } from "../constants/landing-bulletin";
 import {
     ABOUT_PATH,
+    CERTIFICATE_VERIFY_CODE_PATH,
+    CERTIFICATE_VERIFY_PATH,
     DATA_DELETION_PATH,
     HIGHLIGHTS_PATH,
     HOME_PATH,
@@ -14,6 +16,7 @@ import {
     REGISTRATION_STATUS_PATH,
     TERMS_OF_SERVICE_PATH,
 } from "../constants/routes";
+import CertificateVerificationPage from "../pages/public/certificate-verification-page";
 import DataDeletionPage from "../pages/public/data-deletion-page";
 import Home from "../pages/public/Home";
 import PrivacyPolicyPage from "../pages/public/privacy-policy-page";
@@ -29,6 +32,8 @@ export const publicRoutes: RouteObject[] = [
             // Outside the layout: full-screen scan.
             { path: PROGRAM_BULLETIN_PAGE_PATH, element: <ProgramBulletinPage /> },
             { path: REGISTRATION_STATUS_PATH, element: <RegistrationStatusPage /> },
+            { path: CERTIFICATE_VERIFY_PATH, element: <CertificateVerificationPage /> },
+            { path: CERTIFICATE_VERIFY_CODE_PATH, element: <CertificateVerificationPage /> },
             { path: ABOUT_PATH, element: <LandingSectionRedirect sectionId={LANDING_SECTION_IDS.about} /> },
             { path: PROGRAMS_PATH, element: <LandingSectionRedirect sectionId={LANDING_SECTION_IDS.programs} /> },
             { path: HIGHLIGHTS_PATH, element: <LandingSectionRedirect sectionId={LANDING_SECTION_IDS.highlights} /> },

@@ -1,3 +1,4 @@
+import 'package:mobile/core/constants/uclm_departments.dart';
 import 'package:mobile/features/interests/domain/user_interest.dart';
 
 /// `GET /v1/profile/me/mobile?role=`: only the requested role's section
@@ -188,9 +189,15 @@ class MobileProfileUpdate {
     required this.age,
     required this.address,
     this.householdSize,
+    this.school,
   });
 
-  factory MobileProfileUpdate.fromProfile(MobileProfile profile) {
+  /// [withSchool] adds the volunteer's school record, for a form that edits it.
+  factory MobileProfileUpdate.fromProfile(
+    MobileProfile profile, {
+    bool withSchool = false,
+  }) {
+    final school = withSchool ? profile.volunteer?.school : null;
     return MobileProfileUpdate(
       firstName: profile.firstName,
       middleName: profile.middleName ?? '',
@@ -200,6 +207,14 @@ class MobileProfileUpdate {
       age: profile.age,
       address: profile.address.display,
       householdSize: profile.householdSize,
+      school: school == null
+          ? null
+          : SchoolRecordEdit(
+              idNumber: school.idNumber,
+              department: school.department,
+              major: school.major,
+              yearLevel: school.yearLevel,
+            ),
     );
   }
 
@@ -217,6 +232,9 @@ class MobileProfileUpdate {
   /// Sent as an empty string to clear it, since multipart has no null.
   final int? householdSize;
 
+  /// Volunteers only; null leaves the school record untouched.
+  final SchoolRecordEdit? school;
+
   Map<String, String> toFields() => {
     'firstname': firstName.trim(),
     'middle_name': middleName.trim(),
@@ -226,6 +244,36 @@ class MobileProfileUpdate {
     'age': '$age',
     if (address != null) 'current_address': address!.trim(),
     'household_size': householdSize == null ? '' : '$householdSize',
+    if (school != null) ...school!.toFields(),
+  };
+}
+
+/// The school record typed on the edit screen instead of a new ID scan.
+class SchoolRecordEdit {
+  const SchoolRecordEdit({
+    required this.idNumber,
+    required this.department,
+    required this.major,
+    required this.yearLevel,
+  });
+
+  final String idNumber;
+  final String department;
+  final String major;
+
+  /// Empty for non-teaching staff; the server stores "N/A" as the scan does.
+  final String yearLevel;
+
+  Map<String, String> toFields() => {
+    'school_id_number': idNumber.trim(),
+    'school_department': department.trim(),
+    'school_major': major.trim(),
+    // The server keeps "N/A" for no year level, and non-teaching staff have
+    // none; both go back blank so an untouched record never reads as changed.
+    'school_year_level':
+        yearLevel.trim() == 'N/A' || UclmDepartments.isNonTeaching(department)
+        ? ''
+        : yearLevel.trim(),
   };
 }
 
@@ -267,7 +315,8 @@ class ProfileCompletion {
   final List<String> pendingReview;
 
   /// Shown as "under review" instead of a percentage.
-  bool get residencyUnderReview => pendingReview.contains(residencyDocumentStep);
+  bool get residencyUnderReview =>
+      pendingReview.contains(residencyDocumentStep);
 
   /// Nothing left for the person to fill in.
   bool get onlyAwaitingReview =>

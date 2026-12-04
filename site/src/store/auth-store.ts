@@ -1,9 +1,14 @@
-import toast from 'react-hot-toast'
 import { create } from 'zustand'
-import { SESSION_ENDED_EVENT } from '../constants/session'
+import {
+  SESSION_ENDED_EVENT,
+  SESSION_ENDED_FALLBACK_MESSAGE,
+  type SessionEndedDetail,
+} from '../constants/session'
 import type { AuthUser, PortalRole } from '../types/portal-roles'
 import type { LoginPayload } from '../types/auth'
 import type { PermissionKey, SessionSuspension } from '../types/access-control'
+import { useAnnualReportStore } from './annual-report-store'
+import { useDepartmentStatisticsStore } from './department-statistics-store'
 import { useProfileStore } from './profile-store'
 import { getSession, login, logoutSession } from '../services/auth-service'
 
@@ -13,12 +18,15 @@ interface AuthState {
   /** Gates route redirects on reload. */
   initialized: boolean
   error: string | null
+  /** Why the last session ended server-side (idle, max length, revoked); shown on the login screen. */
+  sessionEndedNotice: string | null
   login: (payload: LoginPayload) => Promise<AuthUser | null>
   checkAuth: () => Promise<boolean>
   /** Quiet re-read so Access Control edits reach an open portal without sign-out. */
   refreshPermissions: () => Promise<void>
   logout: () => Promise<void>
   clearError: () => void
+  dismissSessionEndedNotice: () => void
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -26,6 +34,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   loading: false,
   initialized: false,
   error: null,
+  sessionEndedNotice: null,
 
   login: async (payload) => {
     set({ loading: true, error: null })
@@ -33,7 +42,15 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (res.success && res.data) {
       // Covers sign-ins that skipped logout(): expiry, or a second account on this tab.
       useProfileStore.getState().reset()
-      set({ user: res.data, loading: false, initialized: true, error: null })
+      useDepartmentStatisticsStore.getState().reset()
+      useAnnualReportStore.getState().reset()
+      set({
+        user: res.data,
+        loading: false,
+        initialized: true,
+        error: null,
+        sessionEndedNotice: null,
+      })
       return res.data
     }
     set({ loading: false, error: res.message ?? 'Sign in failed' })
@@ -80,24 +97,32 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: async () => {
     await logoutSession()
-    // Profile store caches per session, so drop it before the next sign-in.
+    // Profile and statistics stores cache per session, so drop them before the next sign-in.
     useProfileStore.getState().reset()
+    useDepartmentStatisticsStore.getState().reset()
+    useAnnualReportStore.getState().reset()
     set({ user: null, error: null })
   },
 
   clearError: () => set({ error: null }),
+  dismissSessionEndedNotice: () => set({ sessionEndedNotice: null }),
 }))
 
-/** Storage is already cleared; dropping `user` makes `ProtectedPortal` redirect. No logout call. */
+/**
+ * Storage is already cleared; dropping `user` makes `ProtectedPortal` redirect. No logout call.
+ * The reason stays in the store for the login screen's notice. A reload with a stale token
+ * has no `user` yet, so `hadToken` is what marks it as an ended session.
+ */
 window.addEventListener(SESSION_ENDED_EVENT, (event) => {
-  if (!useAuthStore.getState().user) return
+  const detail = (event as CustomEvent<SessionEndedDetail>).detail
+  const signedIn = useAuthStore.getState().user !== null
+  if (!signedIn && !detail?.hadToken) return
 
-  useProfileStore.getState().reset()
-  useAuthStore.setState({ user: null, error: null })
-
-  const message = (event as CustomEvent<{ message?: string }>).detail?.message
-  toast.error(message ?? 'Your session has ended — please sign in again', {
-    id: SESSION_ENDED_EVENT,
+  if (signedIn) useProfileStore.getState().reset()
+  useAuthStore.setState({
+    user: null,
+    error: null,
+    sessionEndedNotice: detail?.message?.trim() || SESSION_ENDED_FALLBACK_MESSAGE,
   })
 })
 

@@ -379,6 +379,21 @@ model Event {
   user_requests           UserRequest[]
 }
 
+/// Pick list behind an event's organizer: a parent (e.g. a department) may hold
+/// sub items (people). Events keep `organizer_name` as text, so removing an entry
+/// never rewrites past events.
+model EventOrganizer {
+  organizer_id String           @id @default(uuid())
+  name         String
+  parent_id    String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  parent       EventOrganizer?  @relation("EventOrganizerChildren", fields: [parent_id], references: [organizer_id], onDelete: Cascade)
+  children     EventOrganizer[] @relation("EventOrganizerChildren")
+
+  @@index([parent_id])
+}
+
 /// PENDING until readings arrive and are judged (an offline device may push late).
 model EventAttendance {
   event_attendance_id String               @id @default(uuid())

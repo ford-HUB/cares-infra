@@ -22,6 +22,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:mobile/core/constants/app_copy.dart';
 import 'package:mobile/core/services/api_client.dart';
 import 'package:mobile/core/services/auth_session.dart';
 import 'package:mobile/core/theme/app_theme.dart';
@@ -794,12 +795,9 @@ void main() {
       expect(result.uploaded, 0);
       expect(db.pendingCount(), 2);
       // ApiClient wraps every transport failure in an ApiException, so the
-      // service's friendly "No connection — your trail is saved and will sync
-      // later." branch is never reached; the developer-facing message wins.
-      expect(
-        result.error,
-        startsWith('Cannot reach API at $_origin$_syncPath'),
-      );
+      // service's own "No connection" branch is never reached; the shared
+      // network message wins.
+      expect(result.error, AppCopy.networkError);
     });
 
     test('a later sync after a refusal uploads the same rows', () async {
@@ -1489,7 +1487,7 @@ void main() {
       }, () => MockClient((_) async => throw const SocketException('offline')));
 
       // See the service test: the friendly "No connection" text never shows.
-      expect(find.textContaining('Cannot reach API at'), findsOneWidget);
+      expect(find.textContaining(AppCopy.networkError), findsOneWidget);
       expect(_row(tester, 'Pending'), '1 waiting to upload');
       expect(db.pendingCount(), 1);
     });

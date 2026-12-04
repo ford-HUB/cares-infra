@@ -12,14 +12,19 @@ import {
   EVENT_IMAGE_MAX_COUNT,
   GOODS_TYPE_OPTIONS,
   summarizeEventDuration,
+  todayDatetimeLocalMin,
 } from '../../../constants/event'
+import { PORTAL_PERMISSION } from '../../../constants/portal-permissions'
+import { useEventOrganizers } from '../../../hooks/use-event-organizers'
 import { useTargetBeneficiaries } from '../../../hooks/use-target-beneficiaries'
+import { usePermission } from '../../../store/auth-store'
 import { useEventStore } from '../../../store/event-store'
 import type { CreateEventPayload, EventCategory } from '../../../types/event'
-import { eventFormSchema, type EventFormValues } from '../../../validators/event-schema'
+import { buildEventFormSchema, type EventFormValues } from '../../../validators/event-schema'
 import { AddressAutocomplete } from '../ui/address-autocomplete'
 import { BeneficiaryDonationPanel } from '../ui/beneficiary-donation-panel'
 import { EventImage } from '../ui/event-image'
+import { OrganizerPicker } from '../ui/organizer-picker'
 import { TargetBeneficiaryField } from '../ui/target-beneficiary-field'
 import { EventMapDraw } from '../map/event-map-draw'
 import { TargetBeneficiaryModal } from './target-beneficiary-modal'
@@ -60,6 +65,14 @@ export function EventFormModal({
   const [pickingTargets, setPickingTargets] = useState(false)
   /** Targeted request whose pin the event is placed on. */
   const locationTargetId = useRef<string | null>(null)
+  // Edits keep their saved start, so an ongoing event's past start still validates.
+  const savedStart =
+    mode === 'edit' ? toDatetimeLocal(defaultValues?.event_started as string | undefined) : undefined
+  const [schema] = useState(() => buildEventFormSchema(savedStart))
+  const minDateTime = todayDatetimeLocalMin()
+  const minStart = savedStart && savedStart < minDateTime ? savedStart : minDateTime
+  const organizers = useEventOrganizers()
+  const canManageOrganizers = usePermission(PORTAL_PERMISSION.EVENTS_CREATE)
 
   const {
     register,
@@ -68,7 +81,7 @@ export function EventFormModal({
     setValue,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<EventFormValues>({
-    resolver: zodResolver(eventFormSchema) as import('react-hook-form').Resolver<EventFormValues>,
+    resolver: zodResolver(schema) as import('react-hook-form').Resolver<EventFormValues>,
     defaultValues: {
       title: defaultValues?.title ?? '',
       description: defaultValues?.description ?? '',
@@ -102,6 +115,7 @@ export function EventFormModal({
   const location = watch('location')
   const eventStarted = watch('event_started')
   const eventEnded = watch('event_ended')
+  const organizerName = watch('organizer_name')
   const durationSummary = summarizeEventDuration(eventStarted, eventEnded)
   const fundsDonation = watch('funds_donation')
   const goodsDonation = watch('goods_donation')
@@ -376,6 +390,7 @@ export function EventFormModal({
             <Field label="Start" error={errors.event_started?.message}>
               <input
                 type="datetime-local"
+                min={minStart}
                 className={inputClass(!!errors.event_started)}
                 {...register('event_started')}
               />
@@ -383,6 +398,7 @@ export function EventFormModal({
             <Field label="End" error={errors.event_ended?.message}>
               <input
                 type="datetime-local"
+                min={minDateTime}
                 className={inputClass(!!errors.event_ended)}
                 {...register('event_ended')}
               />
@@ -479,12 +495,23 @@ export function EventFormModal({
                 {...register('max_participants')}
               />
             </Field>
-            <Field label="Organizer" error={errors.organizer_name?.message}>
-              <input
-                className={inputClass(!!errors.organizer_name)}
-                {...register('organizer_name')}
+            {/* The picker draws its own label row so the edit / Save control can sit beside it. */}
+            <div>
+              <input type="hidden" {...register('organizer_name')} />
+              <OrganizerPicker
+                label="Organizer"
+                value={organizerName ?? ''}
+                onChange={(label) =>
+                  setValue('organizer_name', label, { shouldDirty: true, shouldValidate: true })
+                }
+                hasError={!!errors.organizer_name}
+                canManage={canManageOrganizers}
+                list={organizers}
               />
-            </Field>
+              {errors.organizer_name?.message && (
+                <p className="mt-1 text-xs text-red-500">{errors.organizer_name.message}</p>
+              )}
+            </div>
           </div>
 
           {/* Locked selects skip `register` (disabled inputs drop from submit); the defaults carry the value. */}

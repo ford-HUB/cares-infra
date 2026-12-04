@@ -30,6 +30,8 @@ import { RequirePermission } from 'src/shared/decorators/require-permission-deco
 import type {
   CreateEventDto,
   EventDto,
+  EventRecordDto,
+  EventRegisteredCountsDto,
   UpdateDonationsDto,
   UpdateEventDto,
 } from '../dto/events-site-dto';
@@ -42,6 +44,8 @@ import {
   EventIdParamSchema,
   EventImageIndexParamSchema,
   EventListResponseSchema,
+  EventRecordResponseSchema,
+  EventRegisteredCountsResponseSchema,
   EventResponseSchema,
   UpdateDonationsSchema,
   UpdateEventSchema,
@@ -64,6 +68,28 @@ export class EventsSiteController {
   @ZSerialize(EventListResponseSchema)
   async listEvents(): Promise<EventDto[]> {
     return this.eventsSiteService.listEvents();
+  }
+
+  /** Read-only housekeeping record of a completed event. */
+  @Get(':id/record')
+  @RequirePermission(PermissionKey.EVENTS_VIEW)
+  @ResponseMessage('Event record')
+  @ZSerialize(EventRecordResponseSchema)
+  async getEventRecord(
+    @ZParam('id', EventIdParamSchema) id: number,
+  ): Promise<EventRecordDto> {
+    return this.eventsSiteService.getEventRecord(id);
+  }
+
+  /** Counts for the re-open warning: who would be notified and emailed. */
+  @Get(':id/registered')
+  @RequirePermission(PermissionKey.EVENTS_VIEW)
+  @ResponseMessage('Registered participants')
+  @ZSerialize(EventRegisteredCountsResponseSchema)
+  async getRegisteredCounts(
+    @ZParam('id', EventIdParamSchema) id: number,
+  ): Promise<EventRegisteredCountsDto> {
+    return this.eventsSiteService.getRegisteredCounts(id);
   }
 
   /** Private bucket, so streamed here; also used by every mobile role. */
@@ -143,6 +169,19 @@ export class EventsSiteController {
     @RequestContext() context: RequestContextDto,
   ): Promise<EventDto> {
     return this.eventsSiteService.cancelEvent(caller, id, context);
+  }
+
+  /** Registered participants are notified and emailed that it is back on. */
+  @Patch(':id/reopen')
+  @RequirePermission(PermissionKey.EVENTS_UPDATE)
+  @ResponseMessage('Event re-opened')
+  @ZSerialize(EventResponseSchema)
+  async reopenEvent(
+    @CurrentUser() caller: JwtPayload,
+    @ZParam('id', EventIdParamSchema) id: number,
+    @RequestContext() context: RequestContextDto,
+  ): Promise<EventDto> {
+    return this.eventsSiteService.reopenEvent(caller, id, context);
   }
 
   @Delete(':id')

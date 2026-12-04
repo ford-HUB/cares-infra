@@ -6,6 +6,7 @@ import {
   createEvent,
   deleteEvent,
   listEvents,
+  reopenEvent,
   updateEvent,
   updateEventDonations,
 } from '../services/event-service'
@@ -20,6 +21,7 @@ interface EventState {
   editEvent: (id: number, payload: CreateEventPayload) => Promise<boolean>
   removeEvent: (id: number) => Promise<boolean>
   cancelEvent: (id: number) => Promise<boolean>
+  reopenEvent: (id: number) => Promise<boolean>
   setDonationOptions: (id: number, options: DonationOptionsPayload) => Promise<boolean>
 }
 
@@ -80,6 +82,17 @@ export const useEventStore = create<EventState>((set, get) => ({
       return true
     }
     toast.error(res.message ?? 'Failed to cancel event')
+    return false
+  },
+
+  reopenEvent: async (id) => {
+    const res = await reopenEvent(id)
+    if (res.success) {
+      toast.success('Event re-opened')
+      await get().fetchEvents()
+      return true
+    }
+    toast.error(res.message ?? 'Failed to re-open event')
     return false
   },
 

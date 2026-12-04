@@ -5,6 +5,7 @@ import type {
   AttendanceCounts,
   DepartmentOverviewData,
   EventCounts,
+  LiveEvent,
 } from '../types/overview'
 import type { ApiResponse } from '../types/portal-roles'
 import { apiClient, parseApiError } from './api-client'
@@ -37,6 +38,26 @@ interface ActivityEntryApiResponse {
   created_at: string
 }
 
+interface LiveEventApiResponse {
+  event_id: number
+  title: string
+  location: string
+  department: string | null
+  category: string
+  organizer_name: string
+  state: 'Ongoing' | 'Upcoming'
+  event_started: string
+  event_ended: string
+  max_participants: number
+  registered: number
+  checked_in: number
+  completed: number
+  funds_donation: boolean
+  goods_donation: boolean
+  donations_confirmed: number
+  donations_amount: number
+}
+
 interface AdminOverviewApiResponse {
   recent_days: number
   community: {
@@ -55,6 +76,7 @@ interface AdminOverviewApiResponse {
     certificates_distributing: number
   }
   activity: ActivityEntryApiResponse[]
+  live_events: LiveEventApiResponse[]
   generated_at: string
 }
 
@@ -70,6 +92,7 @@ interface DepartmentOverviewApiResponse {
     approved: number
     returned: number
   }
+  live_events: LiveEventApiResponse[]
   generated_at: string
 }
 
@@ -106,6 +129,28 @@ function mapActivity(data: ActivityEntryApiResponse): ActivityEntry {
   }
 }
 
+function mapLiveEvent(data: LiveEventApiResponse): LiveEvent {
+  return {
+    id: data.event_id,
+    title: data.title,
+    location: data.location,
+    department: data.department,
+    category: data.category,
+    organizerName: data.organizer_name,
+    state: data.state === 'Ongoing' ? 'ongoing' : 'upcoming',
+    startsAt: data.event_started,
+    endsAt: data.event_ended,
+    capacity: data.max_participants,
+    registered: data.registered,
+    checkedIn: data.checked_in,
+    completed: data.completed,
+    acceptsFunds: data.funds_donation,
+    acceptsGoods: data.goods_donation,
+    donationsConfirmed: data.donations_confirmed,
+    donationsAmount: data.donations_amount,
+  }
+}
+
 function mapAdminOverview(data: AdminOverviewApiResponse): AdminOverviewData {
   return {
     recentDays: data.recent_days,
@@ -125,6 +170,7 @@ function mapAdminOverview(data: AdminOverviewApiResponse): AdminOverviewData {
       certificatesDistributing: data.queues.certificates_distributing,
     },
     activity: data.activity.map(mapActivity),
+    liveEvents: (data.live_events ?? []).map(mapLiveEvent),
     generatedAt: data.generated_at,
   }
 }
@@ -144,6 +190,7 @@ function mapDepartmentOverview(
       approved: data.reports.approved,
       returned: data.reports.returned,
     },
+    liveEvents: (data.live_events ?? []).map(mapLiveEvent),
     generatedAt: data.generated_at,
   }
 }

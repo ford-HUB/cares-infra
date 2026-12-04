@@ -1,27 +1,36 @@
 import { Injectable } from '@nestjs/common';
 import {
-  AttendanceStatus,
   MonthlyReportStatus,
   RoleType,
   type Prisma,
 } from '../../../infastructures/prisma/common/client';
 import { resolveDepartmentScope } from '../../../shared/constants/departments';
+import {
+  startOfZonedMonth,
+  zonedWallClock,
+} from '../../../shared/utils/zoned-date-utils';
 import type {
-  CategoryActivityDto,
-  DepartmentActivityDto,
   MonthlyActivityDto,
   MonthlyReportActivityDto,
   StatisticSummaryDto,
   StatisticsQueryDto,
   StatisticsResponseDto,
-  TopEventDto,
   YearLevelParticipationDto,
 } from '../dto/statistics-site-dto';
 import {
   StatisticsRepository,
-  type StatisticsAttendance,
   type StatisticsEvent,
 } from '../repositories/statistics-repository';
+import {
+  activeVolunteerIds,
+  categoryActivity,
+  departmentActivity,
+  hoursOf,
+  isCompleted,
+  rate,
+  round,
+  topEvents,
+} from './statistics-aggregates';
 import {
   STATISTICS_ALL,
   STATISTICS_RANGE_MONTHS,
@@ -43,19 +52,22 @@ const MONTH_LABELS = [
   'Dec',
 ];
 
-/** Label for events with no college. */
-const UNASSIGNED_DEPARTMENT = 'All Departments';
-
 /** For volunteers with no year level. */
 const UNKNOWN_YEAR_LEVEL = 'Unspecified';
 
-/** Midnight on the 1st, `offset` months from `date`'s month. */
+/** Midnight on the 1st, `offset` months from `date`'s month, on the organizer's clock (not the host's UTC). */
 function startOfMonth(date: Date, offset = 0): Date {
-  return new Date(date.getFullYear(), date.getMonth() + offset, 1);
+  return startOfZonedMonth(date, offset);
 }
 
+/** `YYYY-MM` of the organizer's calendar month, matching `MonthlyReport.period`. */
 function periodKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  const { year, month } = zonedWallClock(date);
+  return `${year}-${String(month + 1).padStart(2, '0')}`;
+}
+
+function monthLabel(date: Date): string {
+  return MONTH_LABELS[zonedWallClock(date).month];
 }
 
 /** Window sum plus monthly trend, vs the previous window. */
@@ -66,24 +78,6 @@ function summarise(current: number[], previous: number[]): StatisticSummaryDto {
     previous: previous.length ? sum(previous) : null,
     trend: current,
   };
-}
-
-function rate(numerator: number, denominator: number): number {
-  return denominator > 0
-    ? Math.round((numerator / denominator) * 1000) / 10
-    : 0;
-}
-
-function round(value: number): number {
-  return Math.round(value * 10) / 10;
-}
-
-function isCompleted(row: StatisticsAttendance): boolean {
-  return row.status === AttendanceStatus.COMPLETED;
-}
-
-function hoursOf(row: StatisticsAttendance): number {
-  return isCompleted(row) ? (row.hours_rendered ?? 0) : 0;
 }
 
 interface MonthBucket {
@@ -107,20 +101,21 @@ export class StatisticsSiteService {
       const user = await this.repository.findUserDepartment(userId);
       const department = user?.portal_department?.trim() || null;
       return department
-        ? this.build(department, query, userId)
+        ? this.build(department, query, userId, true)
         : this.empty(query);
     }
     const department =
       query.department.toLowerCase() === STATISTICS_ALL
         ? null
         : query.department;
-    return this.build(department, query, userId);
+    return this.build(department, query, userId, false);
   }
 
   private async build(
     department: string | null,
     query: StatisticsQueryDto,
     userId: string,
+    isCoordinator: boolean,
   ): Promise<StatisticsResponseDto> {
     const now = new Date();
     const months = STATISTICS_RANGE_MONTHS[query.range];
@@ -137,12 +132,15 @@ export class StatisticsSiteService {
     const volunteerScope: Prisma.UserWhereInput = scope
       ? this.repository.volunteersInDepartment(scope.aliases)
       : {};
-    // Reports store the college as an enum; unmatched coordinators fall back to their own reports.
+    // Reports store the college as an enum. An unmatched coordinator falls back to their
+    // own reports; a director filtering an unmatched college gets none, not their own.
     const reportScope: Prisma.MonthlyReportWhereInput = !scope
       ? {}
       : scope.code
         ? { department: scope.code }
-        : { submitted_by_user_id: userId };
+        : isCoordinator
+          ? { submitted_by_user_id: userId }
+          : { monthly_report_id: { in: [] } };
 
     const currentPeriods = Array.from({ length: months }, (_, i) =>
       periodKey(startOfMonth(currentStart, i)),
@@ -165,7 +163,7 @@ export class StatisticsSiteService {
     );
 
     const activeVolunteers = (buckets: MonthBucket[]) =>
-      buckets.map((bucket) => this.activeVolunteers(bucket.events).size);
+      buckets.map((bucket) => activeVolunteerIds(bucket.events).size);
     const attendanceRate = (rows: MonthlyActivityDto[]) =>
       rate(
         rows.reduce((sum, row) => sum + row.attended, 0),
@@ -182,8 +180,8 @@ export class StatisticsSiteService {
         ),
         active_volunteers: {
           // Distinct across the window, not a sum of monthly points.
-          value: this.activeVolunteers(currentEvents).size,
-          previous: this.activeVolunteers(
+          value: activeVolunteerIds(currentEvents).size,
+          previous: activeVolunteerIds(
             previous.flatMap((bucket) => bucket.events),
           ).size,
           trend: activeVolunteers(current),
@@ -199,15 +197,15 @@ export class StatisticsSiteService {
         ),
       },
       monthly,
-      categories: this.categories(currentEvents),
+      categories: categoryActivity(currentEvents),
       reports: this.reports(current, reports),
       year_levels: this.yearLevels(
         yearLevels.map((level) => level.name),
         volunteerLevels,
         currentEvents,
       ),
-      top_events: this.topEvents(currentEvents),
-      departments: department ? [] : this.departments(currentEvents),
+      top_events: topEvents(currentEvents, STATISTICS_TOP_EVENTS),
+      departments: department ? [] : departmentActivity(currentEvents),
       generated_at: now.toISOString(),
     };
   }
@@ -251,7 +249,7 @@ export class StatisticsSiteService {
       const month = startOfMonth(start, i);
       return {
         period: periodKey(month),
-        label: MONTH_LABELS[month.getMonth()],
+        label: monthLabel(month),
         events: [] as StatisticsEvent[],
       };
     });
@@ -277,44 +275,6 @@ export class StatisticsSiteService {
     };
   }
 
-  /** At least one completed attendance. */
-  private activeVolunteers(events: StatisticsEvent[]): Set<string> {
-    const ids = new Set<string>();
-    for (const event of events) {
-      for (const row of event.attendances) {
-        if (isCompleted(row)) ids.add(row.user_id);
-      }
-    }
-    return ids;
-  }
-
-  private categories(events: StatisticsEvent[]): CategoryActivityDto[] {
-    const groups = new Map<string, CategoryActivityDto>();
-    for (const event of events) {
-      const name = event.category.trim() || 'Others';
-      const key = name.toLowerCase();
-      const group = groups.get(key) ?? {
-        category: name,
-        events: 0,
-        registrations: 0,
-        outcomes: { completed: 0, pending: 0, absent: 0 },
-      };
-      group.events += 1;
-      for (const row of event.attendances) {
-        group.registrations += 1;
-        if (row.status === AttendanceStatus.COMPLETED) {
-          group.outcomes.completed += 1;
-        } else if (row.status === AttendanceStatus.ABSENT) {
-          group.outcomes.absent += 1;
-        } else {
-          group.outcomes.pending += 1;
-        }
-      }
-      groups.set(key, group);
-    }
-    return [...groups.values()].sort((a, b) => b.events - a.events);
-  }
-
   private reports(
     buckets: MonthBucket[],
     rows: { period: string; status: MonthlyReportStatus }[],
@@ -338,7 +298,7 @@ export class StatisticsSiteService {
     volunteers: { user_id: string; year_level: { name: string } }[],
     events: StatisticsEvent[],
   ): YearLevelParticipationDto[] {
-    const active = this.activeVolunteers(events);
+    const active = activeVolunteerIds(events);
     const counts = new Map<string, { volunteers: number; active: number }>(
       levels.map((name) => [name, { volunteers: 0, active: 0 }]),
     );
@@ -353,49 +313,5 @@ export class StatisticsSiteService {
       year_level,
       ...count,
     }));
-  }
-
-  private topEvents(events: StatisticsEvent[]): TopEventDto[] {
-    return events
-      .map((event) => ({
-        event_id: event.event_id,
-        title: event.title,
-        category: event.category,
-        date: event.event_started.toISOString(),
-        registrations: event.attendances.length,
-        attended: event.attendances.filter(isCompleted).length,
-        service_hours: round(
-          event.attendances.reduce((sum, row) => sum + hoursOf(row), 0),
-        ),
-      }))
-      .sort(
-        (a, b) => b.attended - a.attended || b.registrations - a.registrations,
-      )
-      .slice(0, STATISTICS_TOP_EVENTS);
-  }
-
-  /** By the event's department as written. */
-  private departments(events: StatisticsEvent[]): DepartmentActivityDto[] {
-    const groups = new Map<string, DepartmentActivityDto>();
-    for (const event of events) {
-      const name = event.department?.trim() || UNASSIGNED_DEPARTMENT;
-      const key = name.toLowerCase();
-      const group = groups.get(key) ?? {
-        department: name,
-        events: 0,
-        registrations: 0,
-        attended: 0,
-        service_hours: 0,
-      };
-      group.events += 1;
-      group.registrations += event.attendances.length;
-      group.attended += event.attendances.filter(isCompleted).length;
-      group.service_hours = round(
-        group.service_hours +
-          event.attendances.reduce((sum, row) => sum + hoursOf(row), 0),
-      );
-      groups.set(key, group);
-    }
-    return [...groups.values()].sort((a, b) => b.attended - a.attended);
   }
 }

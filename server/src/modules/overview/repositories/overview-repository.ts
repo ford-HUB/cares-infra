@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   AttendanceStatus,
   CertificateDeploymentStatus,
+  DonationStatus,
   EventStatus,
   MonthlyReportStatus,
   Prisma,
@@ -19,6 +20,12 @@ export interface StatusCounts<S extends string> {
 
 export interface AttendanceTotals extends StatusCounts<AttendanceStatus> {
   serviceHours: number;
+}
+
+export interface LiveAttendance {
+  registered: number;
+  checkedIn: number;
+  completed: number;
 }
 
 /** Excludes resolved and closed. */
@@ -113,6 +120,97 @@ export class OverviewRepository {
       [EventStatus.Ongoing, ongoing],
       [EventStatus.Completed, completed],
     ]);
+  }
+
+  /** Not cancelled; running at `now` or starting before `until`. Soonest first. */
+  findLiveEvents(
+    now: Date,
+    until: Date,
+    limit: number,
+    where: Prisma.EventWhereInput = {},
+  ) {
+    return this.prisma.event.findMany({
+      where: {
+        ...where,
+        status: { not: EventStatus.Cancelled },
+        event_ended: { gte: now },
+        event_started: { lt: until },
+      },
+      orderBy: { event_started: 'asc' },
+      take: limit,
+      select: {
+        event_id: true,
+        title: true,
+        location: true,
+        department: true,
+        category: true,
+        organizer_name: true,
+        event_started: true,
+        event_ended: true,
+        max_participants: true,
+        funds_donation: true,
+        goods_donation: true,
+      },
+    });
+  }
+
+  /** Registrations, check-ins and credited attendance per event. */
+  async liveAttendanceByEvent(eventIds: number[]) {
+    if (eventIds.length === 0) return new Map<number, LiveAttendance>();
+    const [statusGroups, checkedIn] = await Promise.all([
+      this.prisma.eventAttendance.groupBy({
+        by: ['event_id', 'status'],
+        where: { event_id: { in: eventIds } },
+        _count: { _all: true },
+      }),
+      this.prisma.eventAttendance.groupBy({
+        by: ['event_id'],
+        where: { event_id: { in: eventIds }, first_ping_at: { not: null } },
+        _count: { _all: true },
+      }),
+    ]);
+    const result = new Map<number, LiveAttendance>();
+    const entry = (id: number) => {
+      let row = result.get(id);
+      if (!row) {
+        row = { registered: 0, checkedIn: 0, completed: 0 };
+        result.set(id, row);
+      }
+      return row;
+    };
+    for (const group of statusGroups) {
+      const row = entry(group.event_id);
+      row.registered += group._count._all;
+      if (group.status === AttendanceStatus.COMPLETED) {
+        row.completed += group._count._all;
+      }
+    }
+    for (const group of checkedIn) {
+      entry(group.event_id).checkedIn = group._count._all;
+    }
+    return result;
+  }
+
+  /** CONFIRMED donations per event: count and whole-peso total. */
+  async confirmedDonationsByEvent(eventIds: number[]) {
+    const result = new Map<number, { count: number; amount: number }>();
+    if (eventIds.length === 0) return result;
+    const groups = await this.prisma.donation.groupBy({
+      by: ['event_id'],
+      where: {
+        event_id: { in: eventIds },
+        status: DonationStatus.CONFIRMED,
+      },
+      _count: { _all: true },
+      _sum: { amount: true },
+    });
+    for (const group of groups) {
+      result.set(group.event_id, {
+        count: group._count._all,
+        amount: group._sum.amount ?? 0,
+      });
+    }
+    return result;
   }
 
   countEventsStartingBetween(

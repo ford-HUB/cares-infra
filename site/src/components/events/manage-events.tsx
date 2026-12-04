@@ -8,22 +8,25 @@ import {
   type EventStatusFilter,
   type EventTimeFilter,
 } from '../../constants/event-filters'
-import { isEventInDepartment } from '../../constants/event'
+import { isEventInDepartment, isInHousekeeping } from '../../constants/event'
 import type { EventSortKey } from '../../constants/manage-events'
 import { PORTAL_PERMISSION } from '../../constants/portal-permissions'
 import { ContentShell } from '../portal/ui/content-shell'
 import { usePermission, usePortalRole, useSuspension } from '../../store/auth-store'
 import { usePageSearch } from '../../hooks/use-page-search'
+import { useRegisteredCounts } from '../../hooks/use-registered-counts'
 import { useEventStore } from '../../store/event-store'
 import { useProfileStore } from '../../store/profile-store'
 import type { EventTableRow } from '../../types/event'
 import { exportEventsPdf } from '../../utils/export-events-pdf'
 import { CancelEventModal } from './modals/cancel-event-modal'
 import { DeleteEventModal } from './modals/delete-event-modal'
+import { ReopenEventModal } from './modals/reopen-event-modal'
 import { EventDetailModal, formatEventRow } from './modals/event-detail-modal'
 import { EventFormModal } from './modals/event-form-modal'
 import { EventActionsMenu } from './ui/event-actions-menu'
 import { ManageEventsTable } from './ui/manage-events-table'
+import { ManageEventsTabs, type ManageEventsTab } from './ui/manage-events-tabs'
 import { ManageEventsToolbar } from './ui/manage-events-toolbar'
 
 interface ActionMenuState {
@@ -32,7 +35,7 @@ interface ActionMenuState {
 }
 
 export function ManageEvents() {
-  const { events, loading, initialized, error, fetchEvents, removeEvent, cancelEvent } =
+  const { events, loading, initialized, error, fetchEvents, removeEvent, cancelEvent, reopenEvent } =
     useEventStore()
 
   // Coordinators are scoped to their profile's college: list filtered, category/department pinned.
@@ -64,6 +67,7 @@ export function ManageEvents() {
     direction: 'asc' | 'desc'
   }>({ key: null, direction: 'asc' })
   const [page, setPage] = useState(1)
+  const [tab, setTab] = useState<ManageEventsTab>('events')
 
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [editRow, setEditRow] = useState<EventTableRow | null>(null)
@@ -78,6 +82,9 @@ export function ManageEvents() {
     eventName: string
     eventCode: number | null
   }>({ isOpen: false, eventName: '', eventCode: null })
+  const [reopenRow, setReopenRow] = useState<EventTableRow | null>(null)
+  const [reopening, setReopening] = useState(false)
+  const reopenCounts = useRegisteredCounts(reopenRow?.event_id ?? null)
   const [actionMenu, setActionMenu] = useState<ActionMenuState | null>(null)
 
   useEffect(() => {
@@ -87,13 +94,26 @@ export function ManageEvents() {
   const allRows = useMemo(() => events.map(formatEventRow), [events])
 
   /** Scoped here, not in the table, so every consumer (types, counts, actions, modals) sees only this college. */
-  const rows = useMemo(() => {
+  const scopedRows = useMemo(() => {
     if (!isCoordinator) return allRows
     const scope = profileDepartment?.trim() ?? ''
     // No profile yet means no scope; showing every college meanwhile would leak.
     if (!scope) return []
     return allRows.filter((row) => isEventInDepartment(row.department, scope))
   }, [allRows, isCoordinator, profileDepartment])
+
+  /** Closed events past the buffer leave the main list for the Housekeeping tab. */
+  const housekeepingRows = useMemo(
+    () => scopedRows.filter((row) => isInHousekeeping(row.rawEvent)),
+    [scopedRows],
+  )
+  const rows = useMemo(
+    () =>
+      tab === 'housekeeping'
+        ? housekeepingRows
+        : scopedRows.filter((row) => !isInHousekeeping(row.rawEvent)),
+    [scopedRows, housekeepingRows, tab],
+  )
 
   const eventTypes = useMemo(() => [...new Set(rows.map((e) => e.type))].sort(), [rows])
 
@@ -183,6 +203,14 @@ export function ManageEvents() {
     setCancelState({ isOpen: false, eventName: '', eventCode: null })
   }
 
+  const handleReopen = async () => {
+    if (!reopenRow || reopening) return
+    setReopening(true)
+    await reopenEvent(reopenRow.event_id)
+    setReopening(false)
+    setReopenRow(null)
+  }
+
   /** Exports the list as shown: same rows, same order, filters spelled out. */
   const handleExport = () => {
     exportEventsPdf(filteredEvents, {
@@ -218,6 +246,17 @@ export function ManageEvents() {
 
   return (
     <ContentShell variant="full" className="flex h-full flex-col">
+      <ManageEventsTabs
+        tab={tab}
+        eventsCount={scopedRows.length - housekeepingRows.length}
+        housekeepingCount={housekeepingRows.length}
+        initialized={initialized && (!isCoordinator || profileInitialized)}
+        onChange={(next) => {
+          setTab(next)
+          setPage(1)
+          setActionMenu(null)
+        }}
+      />
       <ManageEventsToolbar
         search={searchTerm}
         time={timeFilter}
@@ -241,8 +280,8 @@ export function ManageEvents() {
           setPage(1)
         }}
         onExport={handleExport}
-        onCreate={canCreate ? () => setShowCreateModal(true) : undefined}
-        createSuspension={createSuspension}
+        onCreate={canCreate && tab === 'events' ? () => setShowCreateModal(true) : undefined}
+        createSuspension={tab === 'events' ? createSuspension : undefined}
       />
 
       {error && (
@@ -267,7 +306,7 @@ export function ManageEvents() {
           clearFilters()
           setPage(1)
         }}
-        onCreate={canCreate ? () => setShowCreateModal(true) : undefined}
+        onCreate={canCreate && tab === 'events' ? () => setShowCreateModal(true) : undefined}
       />
 
       {actionMenu && activeMenuEvent && (
@@ -289,6 +328,7 @@ export function ManageEvents() {
                   })
               : undefined
           }
+          onReopen={canUpdate ? setReopenRow : undefined}
           onDelete={
             canDelete
               ? (event) =>
@@ -354,6 +394,15 @@ export function ManageEvents() {
         eventName={cancelState.eventName}
         onClose={() => setCancelState({ isOpen: false, eventName: '', eventCode: null })}
         onConfirm={() => void handleCancel()}
+      />
+
+      <ReopenEventModal
+        isOpen={reopenRow !== null}
+        eventName={reopenRow?.title ?? ''}
+        counts={reopenCounts}
+        loading={reopening}
+        onClose={() => setReopenRow(null)}
+        onConfirm={() => void handleReopen()}
       />
 
       <DeleteEventModal

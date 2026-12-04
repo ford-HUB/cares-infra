@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/constants/app_copy.dart';
 import 'package:mobile/core/services/auth_session.dart';
 import 'package:mobile/core/services/camera_bootstrap.dart';
 import 'package:mobile/core/theme/app_theme.dart';
@@ -31,8 +32,8 @@ Future<void> main() async {
   runApp(const ProviderScope(child: CaresApp()));
 }
 
-/// Clears the session, resets navigation to login and shows the server's
-/// message.
+/// Clears the session and resets navigation to login, which shows the
+/// server's reason as a notice on the card.
 void _handleSessionEnded(String? message) {
   // Also wipes the saved session, so a restart does not try the dead token.
   SignOutService.clearLocalSession();
@@ -40,23 +41,17 @@ void _handleSessionEnded(String? message) {
   final navigator = rootNavigatorKey.currentState;
   if (navigator == null) return;
 
+  final reason = message?.trim().isNotEmpty == true
+      ? message!.trim()
+      : AppCopy.sessionEndedFallback;
+
+  rootScaffoldMessengerKey.currentState?.clearSnackBars();
   navigator.pushAndRemoveUntil(
-    MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+    MaterialPageRoute<void>(
+      builder: (_) => LoginScreen(sessionEndedMessage: reason),
+    ),
     (_) => false,
   );
-
-  rootScaffoldMessengerKey.currentState
-    ?..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(
-          message?.trim().isNotEmpty == true
-              ? message!
-              : 'Your session has ended — please sign in again.',
-        ),
-        duration: const Duration(seconds: 6),
-      ),
-    );
 }
 
 class CaresApp extends StatelessWidget {

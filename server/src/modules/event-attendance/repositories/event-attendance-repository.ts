@@ -146,18 +146,49 @@ export class EventAttendanceRepository {
     });
   }
 
-  /** Ended events with un-ruled volunteers. */
+  /**
+   * Newest ended events first, and only those with a volunteer the validator can
+   * rule. Volunteers still waiting for their device (no readings yet) and events
+   * without a geofence stay PENDING by design, so counting them would fill every
+   * batch with the same old events; a waiting volunteer counts again once a
+   * reading for the event lands (the same match `findPingsForValidation` uses).
+   */
   async findEndedEventIdsWithPending(now: Date, limit = 50): Promise<number[]> {
-    const rows = await this.prisma.eventAttendance.findMany({
-      where: {
-        status: AttendanceStatus.PENDING,
-        event: { event_ended: { lt: now } },
-      },
-      select: { event_id: true },
-      distinct: ['event_id'],
-      orderBy: { event_id: 'asc' },
-      take: limit,
-    });
+    // Enum values are literals: a bound text parameter doesn't compare to an enum column.
+    const rows = await this.prisma.$queryRaw<{ event_id: number }[]>`
+      SELECT e.event_id
+      FROM "Event" e
+      WHERE e.event_ended < ${now}
+        AND e.geojson IS NOT NULL
+        AND e.geojson <> 'null'::jsonb
+        AND EXISTS (
+          SELECT 1
+          FROM "EventAttendance" a
+          WHERE a.event_id = e.event_id
+            AND a.status = 'PENDING'
+            AND (
+              a.validation_method IS NULL
+              OR a.validation_method IN ('GEOFENCE', 'OFFLINE_SYNC')
+              OR (
+                a.validation_method = 'AWAITING_SYNC'
+                AND EXISTS (
+                  SELECT 1
+                  FROM "EventLocationPing" p
+                  WHERE p.user_id = a.user_id
+                    AND (
+                      p.event_id = e.event_id
+                      OR (
+                        p.event_id IS NULL
+                        AND p.captured_at BETWEEN e.event_started AND e.event_ended
+                      )
+                    )
+                )
+              )
+            )
+        )
+      ORDER BY e.event_ended DESC
+      LIMIT ${limit}
+    `;
     return rows.map((row) => row.event_id);
   }
 

@@ -15,6 +15,7 @@ import {
 } from '../../constants/overview'
 import type { DepartmentOverviewData } from '../../types/overview'
 import { ChartFigure } from '../statistics/ui/chart-card'
+import { LiveEventsCard } from './ui/live-events-card'
 import { RateGauge } from './ui/rate-gauge'
 import { RecentActivityChart } from './ui/recent-activity-chart'
 import { SegmentedTotalChart } from './ui/segmented-total-chart'
@@ -51,6 +52,8 @@ export function DepartmentOverview({ overview }: DepartmentOverviewProps) {
 
   return (
     <>
+      <LiveEventsCard events={overview.liveEvents} scopeLabel="Your department's" />
+
       <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SegmentedTotalChart
           title="Events"

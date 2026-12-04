@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import {
+  AttendanceStatus,
+  DonationKind,
+  DonationStatus,
   EventParticipationRole,
   EventRoleApproval,
   EventStatus,
@@ -381,6 +384,71 @@ export class EventsRepository {
     });
   }
 
+  /** Counts behind a completed event's read-only record, in one round trip. */
+  async findRecordCounts(eventId: number) {
+    const [attendance, hours, issued, claimed, funds, goods, evaluations] =
+      await this.prisma.$transaction([
+        this.prisma.eventAttendance.groupBy({
+          by: ['status'],
+          where: { event_id: eventId },
+          orderBy: { status: 'asc' },
+          _count: { _all: true },
+        }),
+        this.prisma.eventAttendance.aggregate({
+          where: { event_id: eventId, status: AttendanceStatus.COMPLETED },
+          _sum: { hours_rendered: true },
+        }),
+        this.prisma.issuedCertificate.count({ where: { event_id: eventId } }),
+        this.prisma.issuedCertificate.count({
+          where: { event_id: eventId, claimed_at: { not: null } },
+        }),
+        this.prisma.donation.aggregate({
+          where: {
+            event_id: eventId,
+            status: DonationStatus.CONFIRMED,
+            kind: DonationKind.MONEY,
+          },
+          _count: { _all: true },
+          _sum: { amount: true },
+        }),
+        this.prisma.donation.aggregate({
+          where: {
+            event_id: eventId,
+            status: DonationStatus.CONFIRMED,
+            kind: DonationKind.GOODS,
+          },
+          _count: { _all: true },
+          _sum: { goods_quantity: true },
+        }),
+        this.prisma.evaluationResponse.aggregate({
+          where: { event_id: eventId },
+          _count: { _all: true },
+          _avg: { rating: true },
+        }),
+      ]);
+
+    const byStatus = new Map(
+      attendance.map((row) => [
+        row.status,
+        typeof row._count === 'object' ? (row._count._all ?? 0) : 0,
+      ]),
+    );
+
+    return {
+      attended: byStatus.get(AttendanceStatus.COMPLETED) ?? 0,
+      absent: byStatus.get(AttendanceStatus.ABSENT) ?? 0,
+      unresolved: byStatus.get(AttendanceStatus.PENDING) ?? 0,
+      hoursRendered: hours._sum.hours_rendered ?? 0,
+      certificatesIssued: issued,
+      certificatesClaimed: claimed,
+      confirmedDonations: funds._count._all + goods._count._all,
+      fundsTotal: funds._sum.amount ?? 0,
+      goodsItems: goods._sum.goods_quantity ?? 0,
+      evaluationsSubmitted: evaluations._count._all,
+      averageRating: evaluations._avg.rating,
+    };
+  }
+
   async create(data: PersistEventDto) {
     return this.prisma.event.create({
       data: this.toPrismaData(data),
@@ -408,26 +476,99 @@ export class EventsRepository {
     });
   }
 
-  /** Cancelled rows untouched; returns counts for the log. */
+  /**
+   * Cancelled rows untouched. Returns counts for the log and the events that just
+   * ended, so their attendance can be ruled straight away.
+   */
   async advanceStatuses(now: Date) {
-    const [completed, ongoing] = await this.prisma.$transaction([
-      this.prisma.event.updateMany({
+    return this.prisma.$transaction(async (tx) => {
+      const ending = {
+        status: { in: [EventStatus.Upcoming, EventStatus.Ongoing] },
+        event_ended: { lte: now },
+      };
+      const ended = await tx.event.findMany({
+        where: ending,
+        select: { event_id: true, event_ended: true },
+      });
+      const completed = await tx.event.updateMany({
         where: {
-          status: { in: [EventStatus.Upcoming, EventStatus.Ongoing] },
-          event_ended: { lte: now },
+          ...ending,
+          event_id: { in: ended.map((event) => event.event_id) },
         },
         data: { status: EventStatus.Completed },
-      }),
-      this.prisma.event.updateMany({
+      });
+      const ongoing = await tx.event.updateMany({
         where: {
           status: EventStatus.Upcoming,
           event_started: { lte: now },
           event_ended: { gt: now },
         },
         data: { status: EventStatus.Ongoing },
+      });
+      return {
+        ongoing: ongoing.count,
+        completed: completed.count,
+        endedEvents: ended.map((event) => ({
+          eventId: event.event_id,
+          endedAt: event.event_ended,
+        })),
+      };
+    });
+  }
+
+  /** Registered volunteers and accepted beneficiaries; donors are not registered participants. */
+  async findRegisteredUserIds(
+    eventId: number,
+  ): Promise<{ volunteers: string[]; beneficiaries: string[] }> {
+    const [attendance, requests] = await Promise.all([
+      this.prisma.eventAttendance.findMany({
+        where: { event_id: eventId },
+        select: { user_id: true },
+      }),
+      this.prisma.userRequest.findMany({
+        where: { event_id: eventId, kind: 'EVENT_JOIN', status: 'ACCEPTED' },
+        select: { user_id: true },
       }),
     ]);
-    return { ongoing: ongoing.count, completed: completed.count };
+    const ids = (rows: { user_id: string }[]) => [
+      ...new Set(rows.map((row) => row.user_id)),
+    ];
+    return { volunteers: ids(attendance), beneficiaries: ids(requests) };
+  }
+
+  /**
+   * The registered participants' sign-in emails, one row per email. Restricted
+   * accounts are left out.
+   */
+  async findRegisteredContacts(
+    eventId: number,
+  ): Promise<{ email: string; firstname: string }[]> {
+    const { volunteers, beneficiaries } =
+      await this.findRegisteredUserIds(eventId);
+    const userIds = [...new Set([...volunteers, ...beneficiaries])];
+    if (userIds.length === 0) return [];
+
+    const accounts = await this.prisma.account.findMany({
+      where: { user_id: { in: userIds }, is_restricted: false },
+      select: { email: true, user: { select: { firstname: true } } },
+      distinct: ['email'],
+    });
+    return accounts.map((account) => ({
+      email: account.email,
+      firstname: account.user.firstname,
+    }));
+  }
+
+  /**
+   * Re-opens only while still cancelled, so of two simultaneous re-opens one
+   * wins; returns how many rows changed (0 or 1).
+   */
+  async reopenCancelled(id: number, status: EventStatus): Promise<number> {
+    const { count } = await this.prisma.event.updateMany({
+      where: { event_id: id, status: EventStatus.Cancelled },
+      data: { status },
+    });
+    return count;
   }
 
   async updateStatus(id: number, status: EventStatus) {

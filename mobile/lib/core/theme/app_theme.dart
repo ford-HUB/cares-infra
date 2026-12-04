@@ -64,6 +64,11 @@ class AppColors {
 
   static const Color amberOnDark = Color(0xFFFFC233);
 
+  /// Login-screen notice after the server ended a session.
+  static const Color noticeFill = Color(0xFFFFF4E5);
+  static const Color noticeBorder = Color(0xFFFFD8A8);
+  static const Color noticeText = Color(0xFF7A3E00);
+
   static const double cardRadius = 18;
   static const double pillRadius = 999;
 
