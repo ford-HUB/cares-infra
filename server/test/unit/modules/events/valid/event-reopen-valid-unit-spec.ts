@@ -67,6 +67,11 @@ describe('events site · re-open a cancelled event', () => {
     expect(email.enqueue).not.toHaveBeenCalled();
   });
 
+  asCase('valid', 'One volunteer and one accepted beneficiary are registered').it('counts both for the re-open warning', async () => {
+    const { service } = buildService(storedEvent());
+    await expect(service.getRegisteredCounts(7)).resolves.toEqual({ volunteers: 1, beneficiaries: 1 });
+  });
+
   asCase('valid', 'A cancelled event that ends in a few minutes').it('can still be re-opened', async () => {
     const now = Date.now();
     const event = storedEvent({ event_started: new Date(now - DAY), event_ended: new Date(now + 5 * 60 * 1000) });

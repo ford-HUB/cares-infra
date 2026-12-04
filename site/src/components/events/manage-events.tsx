@@ -14,6 +14,7 @@ import { PORTAL_PERMISSION } from '../../constants/portal-permissions'
 import { ContentShell } from '../portal/ui/content-shell'
 import { usePermission, usePortalRole, useSuspension } from '../../store/auth-store'
 import { usePageSearch } from '../../hooks/use-page-search'
+import { useRegisteredCounts } from '../../hooks/use-registered-counts'
 import { useEventStore } from '../../store/event-store'
 import { useProfileStore } from '../../store/profile-store'
 import type { EventTableRow } from '../../types/event'
@@ -83,6 +84,7 @@ export function ManageEvents() {
   }>({ isOpen: false, eventName: '', eventCode: null })
   const [reopenRow, setReopenRow] = useState<EventTableRow | null>(null)
   const [reopening, setReopening] = useState(false)
+  const reopenCounts = useRegisteredCounts(reopenRow?.event_id ?? null)
   const [actionMenu, setActionMenu] = useState<ActionMenuState | null>(null)
 
   useEffect(() => {
@@ -397,7 +399,7 @@ export function ManageEvents() {
       <ReopenEventModal
         isOpen={reopenRow !== null}
         eventName={reopenRow?.title ?? ''}
-        participants={reopenRow?.currentParticipants ?? 0}
+        counts={reopenCounts}
         loading={reopening}
         onClose={() => setReopenRow(null)}
         onConfirm={() => void handleReopen()}

@@ -27,6 +27,7 @@ import {
   CreateEventDto,
   EventDto,
   EventRecordDto,
+  EventRegisteredCountsDto,
   PersistEventDto,
   UpdateDonationsDto,
   UpdateEventDto,
@@ -373,6 +374,20 @@ export class EventsSiteService {
     });
 
     return this.mapToDto(updated);
+  }
+
+  /** Shown in the re-open warning; the same people `reopenEvent` notifies. */
+  async getRegisteredCounts(id: number): Promise<EventRegisteredCountsDto> {
+    const event = await this.eventsRepository.findById(id);
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
+    const { volunteers, beneficiaries } =
+      await this.eventsRepository.findRegisteredUserIds(id);
+    return {
+      volunteers: volunteers.length,
+      beneficiaries: beneficiaries.length,
+    };
   }
 
   /**

@@ -1,8 +1,10 @@
+import type { EventRegisteredCounts } from '../../../types/event'
+
 interface ReopenEventModalProps {
   isOpen: boolean
   eventName: string
-  /** The event's registered count, shown in the warning. */
-  participants: number
+  /** Who will be notified and emailed; null while loading or if it could not be read. */
+  counts: EventRegisteredCounts | null
   onClose: () => void
   onConfirm: () => void
   loading?: boolean
@@ -12,7 +14,7 @@ interface ReopenEventModalProps {
 export function ReopenEventModal({
   isOpen,
   eventName,
-  participants,
+  counts,
   onClose,
   onConfirm,
   loading,
@@ -35,9 +37,14 @@ export function ReopenEventModal({
           schedule.
         </p>
         <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-          Everyone already registered
-          {participants > 0 ? ` (${participants} participant${participants === 1 ? '' : 's'})` : ''} will
-          get a notice that the event is re-opened and an email with the schedule.
+          {counts && counts.volunteers + counts.beneficiaries === 0 ? (
+            <>Nobody is registered yet, so no one will be notified.</>
+          ) : (
+            <>
+              Everyone already registered{counts ? ` (${registeredLabel(counts)})` : ''} will get a
+              notice that the event is re-opened and an email with the schedule.
+            </>
+          )}
         </div>
         <div className="mt-6 flex justify-end gap-3">
           <button
@@ -59,4 +66,16 @@ export function ReopenEventModal({
       </div>
     </div>
   )
+}
+
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
+
+/** e.g. "1 volunteer, 2 beneficiaries", leaving out a group with nobody in it. */
+function registeredLabel(counts: EventRegisteredCounts): string {
+  const parts = []
+  if (counts.volunteers > 0) parts.push(plural(counts.volunteers, 'volunteer'))
+  if (counts.beneficiaries > 0) {
+    parts.push(`${counts.beneficiaries} ${counts.beneficiaries === 1 ? 'beneficiary' : 'beneficiaries'}`)
+  }
+  return parts.join(', ')
 }

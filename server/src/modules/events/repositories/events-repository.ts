@@ -498,13 +498,10 @@ export class EventsRepository {
     return { ongoing: ongoing.count, completed: completed.count };
   }
 
-  /**
-   * Registered volunteers and accepted beneficiaries, one row per sign-in email.
-   * Restricted accounts are left out; donors are not registered participants.
-   */
-  async findRegisteredContacts(
+  /** Registered volunteers and accepted beneficiaries; donors are not registered participants. */
+  async findRegisteredUserIds(
     eventId: number,
-  ): Promise<{ email: string; firstname: string }[]> {
+  ): Promise<{ volunteers: string[]; beneficiaries: string[] }> {
     const [attendance, requests] = await Promise.all([
       this.prisma.eventAttendance.findMany({
         where: { event_id: eventId },
@@ -515,9 +512,22 @@ export class EventsRepository {
         select: { user_id: true },
       }),
     ]);
-    const userIds = [
-      ...new Set([...attendance, ...requests].map((row) => row.user_id)),
+    const ids = (rows: { user_id: string }[]) => [
+      ...new Set(rows.map((row) => row.user_id)),
     ];
+    return { volunteers: ids(attendance), beneficiaries: ids(requests) };
+  }
+
+  /**
+   * The registered participants' sign-in emails, one row per email. Restricted
+   * accounts are left out.
+   */
+  async findRegisteredContacts(
+    eventId: number,
+  ): Promise<{ email: string; firstname: string }[]> {
+    const { volunteers, beneficiaries } =
+      await this.findRegisteredUserIds(eventId);
+    const userIds = [...new Set([...volunteers, ...beneficiaries])];
     if (userIds.length === 0) return [];
 
     const accounts = await this.prisma.account.findMany({

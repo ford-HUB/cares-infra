@@ -134,6 +134,12 @@ export interface EventRecord {
 }
 
 /** Entry in the organizer pick list; only top-level entries carry sub items. */
+/** Registered volunteers and accepted beneficiaries of one event. */
+export interface EventRegisteredCounts {
+  volunteers: number
+  beneficiaries: number
+}
+
 export interface EventOrganizer {
   organizer_id: string
   name: string

@@ -31,6 +31,7 @@ import type {
   CreateEventDto,
   EventDto,
   EventRecordDto,
+  EventRegisteredCountsDto,
   UpdateDonationsDto,
   UpdateEventDto,
 } from '../dto/events-site-dto';
@@ -44,6 +45,7 @@ import {
   EventImageIndexParamSchema,
   EventListResponseSchema,
   EventRecordResponseSchema,
+  EventRegisteredCountsResponseSchema,
   EventResponseSchema,
   UpdateDonationsSchema,
   UpdateEventSchema,
@@ -77,6 +79,17 @@ export class EventsSiteController {
     @ZParam('id', EventIdParamSchema) id: number,
   ): Promise<EventRecordDto> {
     return this.eventsSiteService.getEventRecord(id);
+  }
+
+  /** Counts for the re-open warning: who would be notified and emailed. */
+  @Get(':id/registered')
+  @RequirePermission(PermissionKey.EVENTS_VIEW)
+  @ResponseMessage('Registered participants')
+  @ZSerialize(EventRegisteredCountsResponseSchema)
+  async getRegisteredCounts(
+    @ZParam('id', EventIdParamSchema) id: number,
+  ): Promise<EventRegisteredCountsDto> {
+    return this.eventsSiteService.getRegisteredCounts(id);
   }
 
   /** Private bucket, so streamed here; also used by every mobile role. */

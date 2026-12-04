@@ -5,6 +5,7 @@ import type {
   DonationOptionsPayload,
   EventOrganizer,
   EventRecord,
+  EventRegisteredCounts,
 } from '../types/event'
 import { apiClient, parseApiError } from './api-client'
 
@@ -117,6 +118,18 @@ export async function cancelEvent(id: number) {
   try {
     const { data: body } = await apiClient.patch<ApiEnvelope<CaresEvent>>(
       `/api/v1/events/${id}/cancel`,
+    )
+    return { success: true as const, data: body.data }
+  } catch (error) {
+    return { success: false as const, message: parseApiError(error), data: null }
+  }
+}
+
+/** Who a re-open would notify and email. */
+export async function getRegisteredCounts(id: number) {
+  try {
+    const { data: body } = await apiClient.get<ApiEnvelope<EventRegisteredCounts>>(
+      `/api/v1/events/${id}/registered`,
     )
     return { success: true as const, data: body.data }
   } catch (error) {

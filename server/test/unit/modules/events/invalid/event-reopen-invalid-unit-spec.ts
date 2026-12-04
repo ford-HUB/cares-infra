@@ -17,6 +17,12 @@ describe('events site · re-open a cancelled event — refused', () => {
     expectUntouched(ctx);
   });
 
+  asCase('invalid', 'The warning asks for counts of an event that does not exist').it('responds not found', async () => {
+    const ctx = buildService(null);
+    await expect(ctx.service.getRegisteredCounts(99)).rejects.toBeInstanceOf(NotFoundException);
+    expect(ctx.repository.findRegisteredUserIds).not.toHaveBeenCalled();
+  });
+
   asCase('invalid', 'The event is Upcoming, not cancelled').it('refuses: only cancelled events re-open', async () => {
     const ctx = buildService(storedEvent({ status: EventStatus.Upcoming }));
     await expect(ctx.service.reopenEvent(CALLER, 7)).rejects.toThrow('Only a cancelled event can be re-opened');

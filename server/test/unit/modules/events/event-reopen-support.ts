@@ -53,6 +53,10 @@ export function buildService(event: ReturnType<typeof storedEvent> | null, conta
     findById: jest.fn(async () => event),
     updateStatus: jest.fn(async (_id: number, status: EventStatus) => ({ ...event, status, updatedAt: new Date() })),
     findRegisteredContacts: jest.fn(async () => contacts),
+    findRegisteredUserIds: jest.fn(async () => ({
+      volunteers: ['volunteer-1'],
+      beneficiaries: ['beneficiary-1'],
+    })),
   });
   const audit = autoMock<any>();
   const notifications = autoMock<any>();
