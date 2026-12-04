@@ -1,5 +1,5 @@
 import { Check, ChevronDown, ChevronRight, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ORGANIZER_NAME_MAX, organizerLabel } from '../../../constants/event'
@@ -34,9 +34,27 @@ export function OrganizerPicker({ label, value, onChange, hasError, canManage, l
   const [draft, setDraft] = useState<OrganizerDraft | null>(null)
   const [saving, setSaving] = useState(false)
   const [expanded, setExpanded] = useState<string | null>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const { organizers, loading, error } = list
 
   const editing = draft !== null
+
+  // The pick list behaves like a select menu: a click outside or Escape closes it.
+  useEffect(() => {
+    if (!open || editing) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (!containerRef.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open, editing])
   const shown = draft ?? organizers
   const changed = draft !== null && hasDraftChanges(organizers, draft)
 
@@ -142,7 +160,7 @@ export function OrganizerPicker({ label, value, onChange, hasError, canManage, l
   )
 
   return (
-    <div>
+    <div ref={containerRef} className="relative">
       {labelRow(editAction)}
       <button
         type="button"
@@ -159,7 +177,6 @@ export function OrganizerPicker({ label, value, onChange, hasError, canManage, l
         </span>
         <ChevronDown className={`size-4 shrink-0 text-gray-500 transition ${open ? 'rotate-180' : ''}`} />
       </button>
-      {notListed && <p className="mt-1 text-xs text-gray-500">Not in the list · kept as saved</p>}
 
       {/* Edit state only, and outside the dropdown so the list itself stays a pick list. */}
       {editing && (
@@ -172,7 +189,12 @@ export function OrganizerPicker({ label, value, onChange, hasError, canManage, l
       )}
 
       {open && (
-        <div className="mt-1 rounded-lg border border-gray-200 bg-white shadow-sm">
+        // Picking: a menu over the form, attached to the field. Editing: in the flow, under the add row.
+        <div
+          className={`rounded-lg border border-gray-200 bg-white ${
+            editing ? 'mt-1 shadow-sm' : 'absolute inset-x-0 top-full z-20 mt-1 shadow-lg'
+          }`}
+        >
           <ul className="max-h-72 overflow-y-auto py-1" role="listbox" aria-label="Organizers">
             {loading &&
               [0, 1, 2].map((i) => (
@@ -184,6 +206,18 @@ export function OrganizerPicker({ label, value, onChange, hasError, canManage, l
               <li className="px-3 py-2 text-sm text-gray-500">
                 No organizers yet.
                 {editing ? ' Add one above.' : canManage ? ' Use the pencil to add one.' : ''}
+              </li>
+            )}
+            {/* An older event's organizer is kept as the selected option, not dropped. */}
+            {notListed && !editing && (
+              <li>
+                <Row
+                  label={value}
+                  note="kept as saved"
+                  selected
+                  isNew={false}
+                  onPick={() => setOpen(false)}
+                />
               </li>
             )}
             {shown.map((parent) => {
@@ -248,6 +282,8 @@ export function OrganizerPicker({ label, value, onChange, hasError, canManage, l
 
 interface RowProps {
   label: string
+  /** Small grey hint after the name. */
+  note?: string
   selected: boolean
   isNew: boolean
   /** Absent while editing: rows are only picked from the plain list. */
@@ -257,10 +293,11 @@ interface RowProps {
   onRemove?: () => void
 }
 
-function Row({ label, selected, isNew, onPick, count, toggle, onRemove }: RowProps) {
+function Row({ label, note, selected, isNew, onPick, count, toggle, onRemove }: RowProps) {
   const content = (
     <>
       <span className="truncate">{label}</span>
+      {note && <span className="shrink-0 text-xs text-gray-400">{note}</span>}
       {isNew && <span className="shrink-0 rounded bg-green-50 px-1 text-[11px] text-green-700">new</span>}
       {count ? <span className="shrink-0 text-xs text-gray-400">{count}</span> : null}
       {selected && <Check className="ml-auto size-4 shrink-0 text-[var(--cares-primary)]" />}
