@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -9,17 +9,32 @@ interface OrganizerPickerProps {
   value: string
   onChange: (value: string) => void
   hasError: boolean
-  /** Add / remove entries; others can only pick. */
+  /** May switch the list into edit state to add / remove entries; others can only pick. */
   canManage: boolean
   list: EventOrganizersState
 }
 
-/** Dropdown of organizers; a parent may open into its own list of sub items. */
+/**
+ * Dropdown of organizers; a parent may open into its own list of sub items.
+ * It is pick-only until a manager turns on edit state with the pencil.
+ */
 export function OrganizerPicker({ value, onChange, hasError, canManage, list }: OrganizerPickerProps) {
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
   const { organizers, loading, error } = list
+  const managing = canManage && editing
+
+  const stopEditing = () => {
+    setEditing(false)
+    setConfirmRemove(null)
+  }
+
+  const toggleOpen = () => {
+    if (open) stopEditing()
+    setOpen(!open)
+  }
 
   const labels = organizers.flatMap((parent) => [
     parent.name,
@@ -29,6 +44,7 @@ export function OrganizerPicker({ value, onChange, hasError, canManage, list }: 
 
   const pick = (label: string) => {
     onChange(label)
+    stopEditing()
     setOpen(false)
   }
 
@@ -60,7 +76,7 @@ export function OrganizerPicker({ value, onChange, hasError, canManage, list }: 
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggleOpen}
         className={`flex w-full items-center justify-between gap-2 rounded-lg border p-2 text-left focus:outline-none focus:ring-2 focus:ring-[var(--cares-primary)] ${
           hasError ? 'border-red-500' : 'border-gray-300'
         }`}
@@ -74,6 +90,31 @@ export function OrganizerPicker({ value, onChange, hasError, canManage, list }: 
 
       {open && (
         <div className="mt-1 rounded-lg border border-gray-200 bg-white shadow-sm">
+          {canManage && !loading && (
+            <div className="flex items-center justify-between gap-2 border-b border-gray-100 px-3 py-1.5">
+              <span className="text-xs text-gray-500">{editing ? 'Editing list' : 'Organizers'}</span>
+              {editing ? (
+                <button
+                  type="button"
+                  onClick={stopEditing}
+                  className="inline-flex items-center gap-1 rounded-md bg-[var(--cares-primary)] px-2 py-1 text-xs font-medium text-white"
+                >
+                  <Check className="size-3.5" />
+                  Save
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  aria-label="Edit organizer list"
+                  title="Edit list"
+                  onClick={() => setEditing(true)}
+                  className="rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+                >
+                  <Pencil className="size-4" />
+                </button>
+              )}
+            </div>
+          )}
           <ul className="max-h-72 overflow-y-auto py-1" role="listbox" aria-label="Organizers">
             {loading &&
               [0, 1, 2].map((i) => (
@@ -83,12 +124,13 @@ export function OrganizerPicker({ value, onChange, hasError, canManage, list }: 
               ))}
             {!loading && !error && organizers.length === 0 && (
               <li className="px-3 py-2 text-sm text-gray-500">
-                No organizers yet.{canManage ? ' Add one below.' : ''}
+                No organizers yet.
+                {managing ? ' Add one below.' : canManage ? ' Use the pencil to add one.' : ''}
               </li>
             )}
             {organizers.map((parent) => {
               const isOpen = expanded === parent.organizer_id
-              const canExpand = parent.children.length > 0 || canManage
+              const canExpand = parent.children.length > 0 || managing
               return (
                 <li key={parent.organizer_id}>
                   <Row
@@ -106,11 +148,11 @@ export function OrganizerPicker({ value, onChange, hasError, canManage, list }: 
                     }
                     removing={confirmRemove === parent.organizer_id}
                     removeNote={parent.children.length > 0 ? 'and its sub items' : undefined}
-                    onAskRemove={canManage ? () => setConfirmRemove(parent.organizer_id) : undefined}
+                    onAskRemove={managing ? () => setConfirmRemove(parent.organizer_id) : undefined}
                     onRemove={() => void remove(parent.organizer_id)}
                     onCancelRemove={() => setConfirmRemove(null)}
                   />
-                  {isOpen && (
+                  {isOpen && canExpand && (
                     <ul className="ml-6 border-l border-gray-100">
                       {parent.children.map((child) => {
                         const label = organizerLabel(parent.name, child.name)
@@ -122,7 +164,7 @@ export function OrganizerPicker({ value, onChange, hasError, canManage, list }: 
                               onPick={() => pick(label)}
                               removing={confirmRemove === child.organizer_id}
                               onAskRemove={
-                                canManage ? () => setConfirmRemove(child.organizer_id) : undefined
+                                managing ? () => setConfirmRemove(child.organizer_id) : undefined
                               }
                               onRemove={() => void remove(child.organizer_id)}
                               onCancelRemove={() => setConfirmRemove(null)}
@@ -130,7 +172,7 @@ export function OrganizerPicker({ value, onChange, hasError, canManage, list }: 
                           </li>
                         )
                       })}
-                      {canManage && (
+                      {managing && (
                         <li className="px-3 py-1.5">
                           <AddInput
                             placeholder={`Add under ${parent.name}`}
@@ -144,7 +186,7 @@ export function OrganizerPicker({ value, onChange, hasError, canManage, list }: 
               )
             })}
           </ul>
-          {canManage && !loading && (
+          {managing && (
             <div className="border-t border-gray-100 px-3 py-2">
               <AddInput placeholder="Add organizer" onAdd={(name) => list.add(name)} />
             </div>
