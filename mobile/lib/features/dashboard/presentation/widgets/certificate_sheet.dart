@@ -5,6 +5,7 @@ import '../../data/certificate_data.dart';
 import '../../data/certificate_service.dart';
 import '../utils/certificate_palette.dart';
 import 'certificate_frame_ornament.dart';
+import 'certificate_qr_code.dart';
 import 'certificate_seal_mark.dart';
 import 'certificate_verification_mark.dart';
 
@@ -109,19 +110,53 @@ class _DesignedSheet extends StatelessWidget {
             for (final id in _elementOrder)
               if (_visible(id)) _placedElement(id),
             for (final image in inFront) _placedImage(image, service),
-            if (certificate.verificationUrl.isNotEmpty)
-              Positioned(
-                right: width * 0.035,
-                bottom: height * 0.035,
-                child: CertificateVerificationMark(
-                  url: certificate.verificationUrl,
-                  code: certificate.verificationCode,
-                  recipientName: certificate.recipientName,
-                  sheetWidth: width,
-                ),
-              ),
+            if (certificate.verificationUrl.isNotEmpty) _placedQr(),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Centred on the portal's QR position; older designs keep the corner.
+  /// Held fully on the sheet, since a QR cut off by the edge won't scan.
+  Widget _placedQr() {
+    final mark = CertificateVerificationMark(
+      url: certificate.verificationUrl,
+      code: certificate.verificationCode,
+      recipientName: certificate.recipientName,
+      sheetWidth: width,
+      design: CertificateQrDesign.fromName(design.qrDesign),
+      color: design.qrColor == 'accent'
+          ? certificatePalette(design.accent).headline
+          : certificateInk,
+    );
+    final position = design.qrPosition;
+    if (position == null) {
+      return Positioned(
+        right: width * 0.035,
+        bottom: height * 0.035,
+        child: mark,
+      );
+    }
+    // Same 1% clear space from each edge as the portal's `QR_EDGE_MARGIN`.
+    final edgeX = width * 0.01;
+    final edgeY = height * 0.01;
+    final halfWidth = width * CertificateVerificationMark.widthFactor / 2;
+    final halfHeight = width * CertificateVerificationMark.heightFactor / 2;
+    final centreX = (width * position.x / 100).clamp(
+      halfWidth + edgeX,
+      width - halfWidth - edgeX,
+    );
+    final centreY = (height * position.y / 100).clamp(
+      halfHeight + edgeY,
+      height - halfHeight - edgeY,
+    );
+    return Positioned(
+      left: centreX,
+      top: centreY,
+      child: FractionalTranslation(
+        translation: const Offset(-0.5, -0.5),
+        child: mark,
       ),
     );
   }

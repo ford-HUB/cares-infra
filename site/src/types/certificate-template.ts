@@ -51,6 +51,12 @@ export type CertificateSealStyle =
 
 export type CertificateTextAlign = 'left' | 'center' | 'right'
 
+/** How the verification QR is drawn; every design scans the same. */
+export type CertificateQrDesign = 'classic' | 'dots' | 'rounded' | 'round_eyes'
+
+/** `accent` uses the sheet accent's dark tone. */
+export type CertificateQrColor = 'ink' | 'accent'
+
 /** Absent keeps the frame's weight. */
 export type CertificateFontWeight = 'regular' | 'semibold' | 'bold' | 'extrabold'
 
@@ -80,13 +86,14 @@ export interface CertificateSignatory {
   avatarUrl?: string
 }
 
-/** Movable text pieces; images are their own layer. */
+/** Movable pieces: the text blocks plus the verification QR; images are their own layer. */
 export type CertificateElementId =
   | 'headline'
   | 'title'
   | 'body'
   | 'seal'
   | 'signatures'
+  | 'qr'
 
 /** Percentage of the sheet, anchored on the element's centre. */
 export interface CertificateElementPosition {
@@ -95,6 +102,11 @@ export interface CertificateElementPosition {
 }
 
 export type CertificateLayout = Record<CertificateElementId, CertificateElementPosition>
+
+/** As stored: designs saved before the QR could move have no `qr`, and keep it bottom-right. */
+export type StoredCertificateLayout = Omit<CertificateLayout, 'qr'> & {
+  qr?: CertificateElementPosition
+}
 
 export type CertificateImageShape = 'square' | 'rounded' | 'circle' | 'triangle'
 
@@ -151,6 +163,10 @@ export interface CertificateDesign {
   sealSvgName?: string
   images: CertificateImage[]
   signatories: CertificateSignatory[]
+  /** Absent on designs saved before QR designs existed: the plain square code. */
+  qrDesign?: CertificateQrDesign
+  /** Absent means `ink`. */
+  qrColor?: CertificateQrColor
 }
 
 export interface CertificateTemplate {

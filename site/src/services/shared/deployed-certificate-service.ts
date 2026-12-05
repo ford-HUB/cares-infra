@@ -4,6 +4,7 @@ import type {
   CertificateSignatory,
   CertificateTemplateCategory,
   CertificateOrientation,
+  StoredCertificateLayout,
 } from '../../types/certificate-template'
 import type {
   CertificateRecipient,
@@ -11,6 +12,7 @@ import type {
   DeployedCertificateCounts,
   DeploymentStatus,
 } from '../../types/deployed-certificate'
+import { withQrPosition } from '../../constants/certificate-layout'
 import { apiClient, parseApiError } from '../api-client'
 import { resolveDesignAssets } from './certificate-asset-cache'
 
@@ -31,7 +33,7 @@ interface DeployedDesignApi {
   frame: CertificateDesign['frame']
   frame_svg_url?: string
   frame_svg_name?: string
-  layout: CertificateDesign['layout']
+  layout: StoredCertificateLayout
   font: NonNullable<CertificateDesign['font']>
   element_fonts: NonNullable<CertificateDesign['elementFonts']>
   element_sizes: NonNullable<CertificateDesign['elementSizes']>
@@ -51,6 +53,9 @@ interface DeployedDesignApi {
   seal_accent?: CertificateDesign['sealAccent']
   seal_svg_url?: string
   seal_svg_name?: string
+  /** Absent on designs saved before QR designs existed. */
+  qr_design?: CertificateDesign['qrDesign']
+  qr_color?: CertificateDesign['qrColor']
   images: CertificateDesign['images']
   signatories: DeployedSignatoryApi[]
 }
@@ -84,13 +89,16 @@ function mapSignatory(signatory: DeployedSignatoryApi): CertificateSignatory {
   }
 }
 
-function mapDesign(design: DeployedDesignApi): CertificateDesign {
+function mapDesign(
+  design: DeployedDesignApi,
+  orientation: CertificateOrientation,
+): CertificateDesign {
   return {
     accent: design.accent,
     frame: design.frame,
     frameSvgUrl: design.frame_svg_url,
     frameSvgName: design.frame_svg_name,
-    layout: design.layout,
+    layout: withQrPosition(design.layout, orientation),
     font: design.font,
     elementFonts: design.element_fonts,
     elementSizes: design.element_sizes,
@@ -108,6 +116,8 @@ function mapDesign(design: DeployedDesignApi): CertificateDesign {
     sealAccent: design.seal_accent,
     sealSvgUrl: design.seal_svg_url,
     sealSvgName: design.seal_svg_name,
+    qrDesign: design.qr_design,
+    qrColor: design.qr_color,
     images: design.images,
     signatories: design.signatories.map(mapSignatory),
   }
@@ -124,7 +134,7 @@ async function mapDeployment(
     templateName: deployment.template_name,
     category: deployment.category,
     orientation: deployment.orientation,
-    design: await resolveDesignAssets(mapDesign(deployment.design)),
+    design: await resolveDesignAssets(mapDesign(deployment.design, deployment.orientation)),
     event: deployment.event,
     status: deployment.status,
     participants: deployment.participants,

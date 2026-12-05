@@ -26,6 +26,8 @@ class CertificateDesign {
     this.sealAccent,
     this.sealSvgUrl,
     this.images = const [],
+    this.qrDesign = 'classic',
+    this.qrColor = 'ink',
     this.signatories = const [],
   });
 
@@ -62,6 +64,8 @@ class CertificateDesign {
       sealStyle: json['seal_style'] as String?,
       sealAccent: json['seal_accent'] as String?,
       sealSvgUrl: json['seal_svg_url'] as String?,
+      qrDesign: json['qr_design'] as String? ?? 'classic',
+      qrColor: json['qr_color'] as String? ?? 'ink',
       images: (json['images'] as List<dynamic>? ?? const [])
           .map((e) => CertificateImage.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -109,6 +113,13 @@ class CertificateDesign {
   final String? sealAccent;
   final String? sealSvgUrl;
   final List<CertificateImage> images;
+
+  /// The verification QR's look, picked in the portal; `classic` (the plain
+  /// square code) on designs saved before there was a choice.
+  final String qrDesign;
+
+  /// `ink` or `accent` (the sheet accent's dark tone).
+  final String qrColor;
   final List<CertificateSignatory> signatories;
 
   static const defaultLayout = <String, CertificatePoint>{
@@ -134,6 +145,10 @@ class CertificateDesign {
     'seal': 10,
     'signatures': 80,
   };
+
+  /// Centre of the verification QR as placed in the portal; null on designs
+  /// saved before it could move, which keep it in the bottom-right corner.
+  CertificatePoint? get qrPosition => layout['qr'];
 
   CertificatePoint positionOf(String id) =>
       layout[id] ?? defaultLayout[id] ?? const CertificatePoint(50, 50);

@@ -60,6 +60,8 @@ export function toDesignDto(
       shape: image.shape,
       z: image.z,
     })),
+    ...(design.qr_design ? { qr_design: design.qr_design } : {}),
+    ...(design.qr_color ? { qr_color: design.qr_color } : {}),
   };
 }
 

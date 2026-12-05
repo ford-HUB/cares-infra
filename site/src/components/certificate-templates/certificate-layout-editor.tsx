@@ -11,13 +11,15 @@ import { CERTIFICATE_FRAME_PRESETS } from '../../constants/certificate-frames'
 import {
   CERTIFICATE_ELEMENT_LABELS,
   CERTIFICATE_ELEMENT_ORDER,
-  DEFAULT_CERTIFICATE_LAYOUT,
   NUDGE_STEP,
   NUDGE_STEP_LARGE,
   centerHorizontally,
   clampPosition,
+  clampQrPosition,
+  defaultCertificateLayout,
   distributeVertically,
   isElementVisible,
+  isTextElement,
   snapToGuides,
 } from '../../constants/certificate-layout'
 import {
@@ -165,8 +167,18 @@ export function CertificateLayoutEditor({
   const uploaded = Boolean(design.frameSvgUrl)
 
   const visible = CERTIFICATE_ELEMENT_ORDER.filter((id) => isElementVisible(id, design))
+  const textBlocks = visible.filter(isTextElement)
+  // The text tools act on a selected text block; with the QR selected they have nothing to change.
+  const textTarget = selected && isTextElement(selected) ? selected : null
+  const textToolsOff = selected !== null && textTarget === null
   const active = dragging ?? selected
   const marker = active ? design.layout[active] : undefined
+
+  // The QR is held fully on the sheet so it still scans; text blocks use the general bounds.
+  const place = (id: CertificateElementId, x: number, y: number) =>
+    id === 'qr'
+      ? clampQrPosition({ x, y }, orientation)
+      : { x: clampPosition(x), y: clampPosition(y) }
 
   const move = (id: CertificateElementId, x: number, y: number) => {
     // The other blocks' axes are guides too, so a caption can be squared to the seal.
@@ -177,7 +189,7 @@ export function CertificateLayoutEditor({
     setGuides({ x: snappedX === 50, y: snappedY === 50 })
     onLayoutChange({
       ...design.layout,
-      [id]: { x: clampPosition(snappedX), y: clampPosition(snappedY) },
+      [id]: place(id, snappedX, snappedY),
     })
   }
 
@@ -347,10 +359,7 @@ export function CertificateLayoutEditor({
     event.preventDefault()
     onLayoutChange({
       ...design.layout,
-      [id]: {
-        x: clampPosition(position.x + delta[0]),
-        y: clampPosition(position.y + delta[1]),
-      },
+      [id]: place(id, position.x + delta[0], position.y + delta[1]),
     })
   }
 
@@ -363,38 +372,39 @@ export function CertificateLayoutEditor({
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Targets the selected block, or the whole sheet when none is selected. */}
           <CertificateFontPicker
-            target={selected}
+            target={textTarget}
             value={
-              selected
-                ? (design.elementFonts?.[selected] ?? DEFAULT_CERTIFICATE_FONT)
+              textTarget
+                ? (design.elementFonts?.[textTarget] ?? DEFAULT_CERTIFICATE_FONT)
                 : (design.font ?? DEFAULT_CERTIFICATE_FONT)
             }
-            onChange={(font) => onFontChange(selected, font)}
+            disabled={textToolsOff}
+            onChange={(font) => onFontChange(textTarget, font)}
           />
           <CertificateFontSizeField
-            value={elementFontSize(design, selected ?? 'body')}
-            disabled={!selected}
-            onChange={(size) => selected && onSizeChange(selected, size)}
+            value={elementFontSize(design, textTarget ?? 'body')}
+            disabled={!textTarget}
+            onChange={(size) => textTarget && onSizeChange(textTarget, size)}
           />
           <CertificateTextStyleField
-            weight={selected ? elementWeight(design, selected) : undefined}
-            underline={selected ? elementUnderline(design, selected) : false}
-            disabled={!selected}
-            onWeightChange={(weight) => selected && onWeightChange(selected, weight)}
+            weight={textTarget ? elementWeight(design, textTarget) : undefined}
+            underline={textTarget ? elementUnderline(design, textTarget) : false}
+            disabled={!textTarget}
+            onWeightChange={(weight) => textTarget && onWeightChange(textTarget, weight)}
             onUnderlineChange={(underline) =>
-              selected && onUnderlineChange(selected, underline)
+              textTarget && onUnderlineChange(textTarget, underline)
             }
           />
           <CertificateAlignField
-            value={elementAlign(design, selected ?? 'body')}
-            disabled={!selected}
-            onChange={(align) => selected && onAlignChange(selected, align)}
+            value={elementAlign(design, textTarget ?? 'body')}
+            disabled={!textTarget}
+            onChange={(align) => textTarget && onAlignChange(textTarget, align)}
           />
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => onLayoutChange(centerHorizontally(design.layout, visible))}
+            onClick={() => onLayoutChange(centerHorizontally(design.layout, textBlocks))}
           >
             <AlignCenterHorizontal className="h-3.5 w-3.5" />
             Center
@@ -403,7 +413,9 @@ export function CertificateLayoutEditor({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => onLayoutChange(distributeVertically(design.layout, visible))}
+            onClick={() =>
+              onLayoutChange(distributeVertically(design.layout, textBlocks))
+            }
           >
             <AlignVerticalSpaceAround className="h-3.5 w-3.5" />
             Space evenly
@@ -412,7 +424,7 @@ export function CertificateLayoutEditor({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => onLayoutChange({ ...DEFAULT_CERTIFICATE_LAYOUT })}
+            onClick={() => onLayoutChange(defaultCertificateLayout(orientation))}
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset
@@ -523,8 +535,9 @@ export function CertificateLayoutEditor({
                     fixedHeight={height !== undefined}
                   />
 
-                  {/* Grips also show on hover, so an edge is grabbable before selecting. */}
-                  {(isSelected || hovered === id || resizing === id) &&
+                  {/* Grips also show on hover, so an edge is grabbable before selecting. The QR's size is fixed. */}
+                  {isTextElement(id) &&
+                    (isSelected || hovered === id || resizing === id) &&
                     BLOCK_HANDLES.map((handle) => (
                       <span
                         key={handle.id}

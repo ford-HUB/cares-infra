@@ -10,6 +10,10 @@ import {
 } from '../constants/certificate-design'
 import { CERTIFICATE_FONT_ORDER } from '../constants/certificate-fonts'
 import {
+  CERTIFICATE_QR_COLOR_ORDER,
+  CERTIFICATE_QR_DESIGN_ORDER,
+} from '../constants/certificate-qr'
+import {
   ELEMENT_HEIGHT_MAX,
   ELEMENT_HEIGHT_MIN,
   ELEMENT_WIDTH_MAX,
@@ -146,6 +150,8 @@ export const certificateTemplateSchema = z.object({
   /** Wins over `sealStyle` while set. */
   sealSvgUrl: z.string().optional(),
   sealSvgName: z.string().optional(),
+  qrDesign: z.enum(CERTIFICATE_QR_DESIGN_ORDER),
+  qrColor: z.enum(CERTIFICATE_QR_COLOR_ORDER),
   signatories: z
     .array(signatorySchema)
     .min(1, 'A certificate needs at least one signatory')

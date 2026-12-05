@@ -25,6 +25,7 @@ export const DEFAULT_ELEMENT_SIZES_PT: Record<CertificateElementId, number> = {
   body: 16,
   seal: 12,
   signatures: 14,
+  qr: 12,
 }
 
 export const DEFAULT_ELEMENT_WIDTHS: Record<CertificateElementId, number> = {
@@ -33,6 +34,8 @@ export const DEFAULT_ELEMENT_WIDTHS: Record<CertificateElementId, number> = {
   body: 70,
   seal: 10,
   signatures: 80,
+  /** Fixed: the app draws the QR mark at 17% of the sheet's width. */
+  qr: 17,
 }
 
 export const ELEMENT_WIDTH_MIN = 10

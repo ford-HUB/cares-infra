@@ -482,6 +482,8 @@ export class CertificateTemplatesSiteService {
             }
           : {}),
         images,
+        ...(incoming.qr_design ? { qr_design: incoming.qr_design } : {}),
+        ...(incoming.qr_color ? { qr_color: incoming.qr_color } : {}),
       },
       orphanAssetIds: [...known].filter((assetId) => !used.has(assetId)),
     };
@@ -691,6 +693,12 @@ function diffTemplate(
     ['body', design.body, next.design.body],
     ['accent', design.accent, next.design.accent],
     ['frame', design.frame, next.design.frame],
+    [
+      'qr_design',
+      design.qr_design ?? 'classic',
+      next.design.qr_design ?? 'classic',
+    ],
+    ['qr_color', design.qr_color ?? 'ink', next.design.qr_color ?? 'ink'],
   ];
 
   const changes = pairs
