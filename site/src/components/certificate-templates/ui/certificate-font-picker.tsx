@@ -24,6 +24,7 @@ interface CertificateFontPickerProps {
   target: CertificateElementId | null
   value: CertificateFontId
   onChange: (font: CertificateFontId) => void
+  disabled?: boolean
 }
 
 /** Applies to the selected block, or the whole sheet when none is selected. */
@@ -31,13 +32,17 @@ export function CertificateFontPicker({
   target,
   value,
   onChange,
+  disabled = false,
 }: CertificateFontPickerProps) {
   const scope = target ? CERTIFICATE_ELEMENT_LABELS[target] : 'Whole sheet'
   const preset = CERTIFICATE_FONT_PRESETS[value]
   const defaultLabel = target ? 'Same as the sheet' : 'Frame default'
 
   return (
-    <Select value={value} onValueChange={(next) => onChange(next as CertificateFontId)}>
+    <Select
+      value={value}
+      disabled={disabled}
+      onValueChange={(next) => onChange(next as CertificateFontId)}>
       <SelectTrigger
         size="sm"
         // The trigger names what it changes, since that follows the selection.

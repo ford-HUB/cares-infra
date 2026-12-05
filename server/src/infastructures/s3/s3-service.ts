@@ -13,8 +13,11 @@ export class S3Service {
   private readonly s3: S3Client;
 
   constructor() {
+    // Neon Object Storage: S3-compatible, path-style addressing.
     this.s3 = new S3Client({
       region: process.env.AWS_REGION,
+      endpoint: process.env.AWS_ENDPOINT_URL_S3,
+      forcePathStyle: true,
       credentials: {
         accessKeyId: process.env.AWS_ACCESS_KEY as string,
         secretAccessKey: process.env.AWS_SECRET_KEY as string,
@@ -85,10 +88,15 @@ export class S3Service {
     return object.buffer;
   }
 
+  /** Accepts a bare key, a path-style URL (`/<bucket>/<key>`), or a legacy AWS virtual-hosted URL. */
   resolveObjectKey(keyOrUrl: string): string {
     const trimmed = keyOrUrl.trim();
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return new URL(trimmed).pathname.replace(/^\//, '');
+      const path = new URL(trimmed).pathname.replace(/^\//, '');
+      const bucketPrefix = `${process.env.AWS_BUCKET_NAME}/`;
+      return path.startsWith(bucketPrefix)
+        ? path.slice(bucketPrefix.length)
+        : path;
     }
 
     const marker = '.amazonaws.com/';
@@ -101,9 +109,12 @@ export class S3Service {
   }
 
   buildObjectUrl(key: string): string {
+    const endpoint = (process.env.AWS_ENDPOINT_URL_S3 as string).replace(
+      /\/+$/,
+      '',
+    );
     const bucket = process.env.AWS_BUCKET_NAME as string;
-    const region = process.env.AWS_REGION as string;
-    return `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+    return `${endpoint}/${bucket}/${key}`;
   }
 
   async deleteFromS3(filename: string): Promise<void> {

@@ -51,7 +51,7 @@ export const LANDING_BENEFICIARY_GROUPS: readonly LandingBeneficiaryGroup[] = [
 
 /** Empty `src` shows the "coming soon" frame. */
 export const LANDING_VIDEO = {
-  src: 'https://amzn-s3-cares-storage-dev.s3.ap-southeast-2.amazonaws.com/videos/UCLM+CARES+AVP.mp4',
+  src: 'https://res.cloudinary.com/dhkp7er6i/video/upload/v1796438427/UCLM_CARES_h1bogf.mp4',
   poster: heroBackground,
   title: 'UCLM CARES video',
   visibleRatio: 0.5,

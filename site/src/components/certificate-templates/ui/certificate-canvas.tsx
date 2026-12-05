@@ -91,7 +91,10 @@ export function CertificateCanvas({
 
           <CertificateImageLayer images={design.images} />
 
-          {CERTIFICATE_ELEMENT_ORDER.filter((id) => isElementVisible(id, design)).map(
+          {/* A filled sheet is a recipient's printout, and the portal has no verification code for it. */}
+          {CERTIFICATE_ELEMENT_ORDER.filter(
+            (id) => isElementVisible(id, design) && !(fill && id === 'qr'),
+          ).map(
             (id) => {
               const position = design.layout[id]
               const height = elementHeight(design, id)

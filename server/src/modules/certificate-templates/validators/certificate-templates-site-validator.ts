@@ -74,6 +74,33 @@ export const CERTIFICATE_ELEMENTS = [
   'signatures',
 ] as const;
 
+/**
+ * Looks for the verification QR; each one only changes the drawing of modules
+ * and corner eyes, so every design still scans. Absent means `classic`.
+ * Must match `site/src/constants/certificate-qr.ts` and the app's
+ * `certificate_verification_mark.dart`.
+ */
+export const CERTIFICATE_QR_DESIGNS = [
+  'classic',
+  'dots',
+  'rounded',
+  'round_eyes',
+] as const;
+
+/** `ink` is near-black; `accent` is the sheet accent's dark (700) tone. Absent means `ink`. */
+export const CERTIFICATE_QR_COLORS = ['ink', 'accent'] as const;
+
+/**
+ * The verification QR mark's width as a percent of the sheet's width; the code
+ * is half of it. Absent means 17, the size it always printed at. At the
+ * minimum the code is about 2 cm wide on a printed landscape A4 sheet and
+ * 1.5 cm on a portrait one; both scan on ordinary phones. Must match `QR_SIZE_MIN` / `QR_SIZE_MAX` in
+ * `site/src/constants/certificate-layout.ts`.
+ */
+export const CERTIFICATE_QR_SIZE_MIN = 14;
+export const CERTIFICATE_QR_SIZE_MAX = 30;
+export const CERTIFICATE_QR_SIZE_DEFAULT = 17;
+
 export const CERTIFICATE_IMAGE_SHAPES = [
   'square',
   'rounded',
@@ -179,12 +206,18 @@ const PositionSchema = z.object({
   y: z.number().min(0).max(100),
 });
 
-/** One entry per block, so no position is missing. */
-const LayoutSchema = z.object(
-  Object.fromEntries(
-    CERTIFICATE_ELEMENTS.map((element) => [element, PositionSchema]),
-  ) as Record<(typeof CERTIFICATE_ELEMENTS)[number], typeof PositionSchema>,
-);
+/**
+ * One entry per block, so no position is missing. `qr` is the verification
+ * QR's centre; absent on designs saved before it could move, which keep it in
+ * the bottom-right corner.
+ */
+const LayoutSchema = z
+  .object(
+    Object.fromEntries(
+      CERTIFICATE_ELEMENTS.map((element) => [element, PositionSchema]),
+    ) as Record<(typeof CERTIFICATE_ELEMENTS)[number], typeof PositionSchema>,
+  )
+  .extend({ qr: PositionSchema.optional() });
 
 const ImageSchema = z.object({
   id: z.string().min(1).max(120),
@@ -243,6 +276,13 @@ export const CertificateDesignSchema = z.object({
   seal_svg_url: AssetReferenceSchema.optional(),
   seal_svg_name: z.string().max(255).optional(),
   images: z.array(ImageSchema).max(CERTIFICATE_MAX_IMAGES).default([]),
+  qr_design: z.enum(CERTIFICATE_QR_DESIGNS).optional(),
+  qr_color: z.enum(CERTIFICATE_QR_COLORS).optional(),
+  qr_size: z
+    .number()
+    .min(CERTIFICATE_QR_SIZE_MIN)
+    .max(CERTIFICATE_QR_SIZE_MAX)
+    .optional(),
 });
 
 /** Submitted as an account; name, title and department re-read server-side. */

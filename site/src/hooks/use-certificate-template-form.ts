@@ -8,6 +8,8 @@ import {
   createSignatory,
 } from '../constants/certificate-design'
 import { DEFAULT_CERTIFICATE_FONT } from '../constants/certificate-fonts'
+import { qrSizeOf } from '../constants/certificate-layout'
+import { DEFAULT_QR_COLOR, DEFAULT_QR_DESIGN } from '../constants/certificate-qr'
 import { DEFAULT_CERTIFICATE_SEAL } from '../constants/certificate-seals'
 import { useCertificateTemplateStore } from '../store/certificate-template-store'
 import type {
@@ -47,6 +49,10 @@ function toFormValues(template: CertificateTemplate): CertificateTemplateFormVal
     sealLabel: template.design.sealLabel,
     sealStyle: template.design.sealStyle ?? DEFAULT_CERTIFICATE_SEAL,
     sealAccent: template.design.sealAccent,
+    // Templates saved before QR designs keep the plain square code.
+    qrDesign: template.design.qrDesign ?? DEFAULT_QR_DESIGN,
+    qrColor: template.design.qrColor ?? DEFAULT_QR_COLOR,
+    qrSize: qrSizeOf(template.design),
     sealSvgUrl: template.design.sealSvgUrl,
     sealSvgName: template.design.sealSvgName,
     images: template.design.images,
@@ -111,6 +117,9 @@ export function useCertificateTemplateForm(
           sealAccent: values.sealAccent,
           sealSvgUrl: values.sealSvgUrl,
           sealSvgName: values.sealSvgName,
+          qrDesign: values.qrDesign,
+          qrColor: values.qrColor,
+          qrSize: values.qrSize,
           images: values.images,
           signatories: values.signatories,
         },

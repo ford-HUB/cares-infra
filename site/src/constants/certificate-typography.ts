@@ -25,6 +25,7 @@ export const DEFAULT_ELEMENT_SIZES_PT: Record<CertificateElementId, number> = {
   body: 16,
   seal: 12,
   signatures: 14,
+  qr: 12,
 }
 
 export const DEFAULT_ELEMENT_WIDTHS: Record<CertificateElementId, number> = {
@@ -33,6 +34,8 @@ export const DEFAULT_ELEMENT_WIDTHS: Record<CertificateElementId, number> = {
   body: 70,
   seal: 10,
   signatures: 80,
+  /** The QR's own size (`qrSize`) wins; the app draws it at 17% by default. */
+  qr: 17,
 }
 
 export const ELEMENT_WIDTH_MIN = 10
@@ -74,6 +77,7 @@ export function elementWidth(
   design: CertificateDesign,
   id: CertificateElementId,
 ): number {
+  if (id === 'qr') return design.qrSize ?? DEFAULT_ELEMENT_WIDTHS.qr
   return design.elementWidths?.[id] ?? DEFAULT_ELEMENT_WIDTHS[id]
 }
 

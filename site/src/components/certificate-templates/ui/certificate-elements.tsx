@@ -22,6 +22,7 @@ import type {
   CertificateElementId,
 } from '../../../types/certificate-template'
 import type { CertificateFillValues } from '../../../types/deployed-certificate'
+import { CertificateQrMark } from './certificate-qr-mark'
 import { CertificateSealMark } from './certificate-seal-mark'
 
 interface CertificateElementProps {
@@ -40,6 +41,8 @@ export function CertificateElement({
   title,
   fill,
 }: CertificateElementProps) {
+  if (id === 'qr') return <CertificateQrMark design={design} />
+
   const accent = CERTIFICATE_ACCENT_STYLES[design.accent]
   const preset = CERTIFICATE_FRAME_PRESETS[design.frame]
   // Inline face/size/weight override the frame's utility classes.

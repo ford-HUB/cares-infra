@@ -9,7 +9,15 @@ import type {
   NewCertificateTemplateInput,
   SignatoryCoordinator,
 } from '../../types/certificate-template'
-import type { CertificateOrientation } from '../../types/certificate-template'
+import type {
+  CertificateOrientation,
+  StoredCertificateLayout,
+} from '../../types/certificate-template'
+import {
+  clampQrPosition,
+  qrSizeOf,
+  withQrPosition,
+} from '../../constants/certificate-layout'
 import { apiClient, parseApiError } from '../api-client'
 import { resolveDesignAssets, toStoredDesignAssets } from './certificate-asset-cache'
 
@@ -20,7 +28,7 @@ interface CertificateDesignApi {
   frame: CertificateDesign['frame']
   frame_svg_url?: string
   frame_svg_name?: string
-  layout: CertificateDesign['layout']
+  layout: StoredCertificateLayout
   font: NonNullable<CertificateDesign['font']>
   element_fonts: NonNullable<CertificateDesign['elementFonts']>
   element_sizes: NonNullable<CertificateDesign['elementSizes']>
@@ -40,6 +48,11 @@ interface CertificateDesignApi {
   seal_accent?: CertificateDesign['sealAccent']
   seal_svg_url?: string
   seal_svg_name?: string
+  /** Absent on designs saved before QR designs existed. */
+  qr_design?: CertificateDesign['qrDesign']
+  qr_color?: CertificateDesign['qrColor']
+  /** Absent on designs saved before the QR could be resized. */
+  qr_size?: number
   images: {
     id: string
     url: string
@@ -103,13 +116,14 @@ function mapSignatory(signatory: CertificateSignatoryApi): CertificateSignatory 
 function mapDesign(
   design: CertificateDesignApi,
   signatories: CertificateSignatoryApi[],
+  orientation: CertificateOrientation,
 ): CertificateDesign {
   return {
     accent: design.accent,
     frame: design.frame,
     frameSvgUrl: design.frame_svg_url,
     frameSvgName: design.frame_svg_name,
-    layout: design.layout,
+    layout: withQrPosition(design.layout, orientation, design.qr_size),
     font: design.font,
     elementFonts: design.element_fonts,
     elementSizes: design.element_sizes,
@@ -127,6 +141,9 @@ function mapDesign(
     sealAccent: design.seal_accent,
     sealSvgUrl: design.seal_svg_url,
     sealSvgName: design.seal_svg_name,
+    qrDesign: design.qr_design,
+    qrColor: design.qr_color,
+    qrSize: design.qr_size,
     images: design.images,
     signatories: signatories.map(mapSignatory),
   }
@@ -145,7 +162,7 @@ async function mapTemplate(
     orientation: template.orientation,
     issued: template.issued,
     deployedEvents: template.deployed_events,
-    design: await resolveDesignAssets(mapDesign(template.design, template.signatories)),
+    design: await resolveDesignAssets(mapDesign(template.design, template.signatories, template.orientation)),
     updatedAt: template.updated_at,
     updatedBy: template.updated_by,
   }
@@ -166,7 +183,11 @@ function toSavePayload(input: CertificateTemplateInput) {
       frame: design.frame,
       frame_svg_url: design.frameSvgUrl,
       frame_svg_name: design.frameSvgName,
-      layout: design.layout,
+      // Re-held on the sheet in case the orientation or size changed after the QR was placed.
+      layout: {
+        ...design.layout,
+        qr: clampQrPosition(design.layout.qr, input.orientation, qrSizeOf(design)),
+      },
       font: design.font,
       element_fonts: design.elementFonts ?? {},
       element_sizes: design.elementSizes ?? {},
@@ -184,6 +205,9 @@ function toSavePayload(input: CertificateTemplateInput) {
       seal_accent: design.sealAccent,
       seal_svg_url: design.sealSvgUrl,
       seal_svg_name: design.sealSvgName,
+      qr_design: design.qrDesign,
+      qr_color: design.qrColor,
+      qr_size: design.qrSize,
       images: design.images,
     },
     signatories: design.signatories.map((signatory) => ({
