@@ -15,6 +15,7 @@ class CertificateVerificationMark extends StatelessWidget {
     required this.sheetWidth,
     this.design = CertificateQrDesign.classic,
     this.color = certificateInk,
+    this.size = defaultSize,
   });
 
   final String url;
@@ -26,18 +27,34 @@ class CertificateVerificationMark extends StatelessWidget {
   final CertificateQrDesign design;
   final Color color;
 
-  /// The mark's size as shares of the sheet's width; the portal's QR stand-in
-  /// uses the same (`QR_MARK_WIDTH_CQW` / `QR_MARK_HEIGHT_CQW`).
-  static const widthFactor = 0.17;
-  static const heightFactor = 0.148;
+  /// The mark's width as a percent of the sheet's width, set in the portal.
+  /// The code is half of it; its white margin and captions scale with it.
+  final double size;
+
+  /// Same limits as the portal and server (`QR_SIZE_MIN` / `QR_SIZE_MAX`);
+  /// at the minimum the code is about 2 cm wide on a printed landscape A4
+  /// sheet and 1.5 cm on a portrait one; both scan on ordinary phones.
+  static const defaultSize = 17.0;
+  static const minSize = 14.0;
+  static const maxSize = 30.0;
+
+  /// The mark's width and height as shares of the sheet's width at [size];
+  /// the portal's QR stand-in uses the same (`QR_MARK_WIDTH_CQW` /
+  /// `QR_MARK_HEIGHT_CQW` at the default size).
+  static double widthFactorFor(double size) => _clamp(size) / 100;
+  static double heightFactorFor(double size) =>
+      0.148 * _clamp(size) / defaultSize;
+
+  static double _clamp(double size) => size.clamp(minSize, maxSize);
 
   @override
   Widget build(BuildContext context) {
-    final qrSize = sheetWidth * 0.085;
-    final captionSize = sheetWidth * 0.0105;
+    final scale = _clamp(size) / defaultSize;
+    final qrSize = sheetWidth * 0.085 * scale;
+    final captionSize = sheetWidth * 0.0105 * scale;
 
     return SizedBox(
-      width: sheetWidth * widthFactor,
+      width: sheetWidth * widthFactorFor(size),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -53,7 +70,7 @@ class CertificateVerificationMark extends StatelessWidget {
               color: color,
             ),
           ),
-          SizedBox(height: sheetWidth * 0.004),
+          SizedBox(height: sheetWidth * 0.004 * scale),
           Text(
             code,
             maxLines: 1,

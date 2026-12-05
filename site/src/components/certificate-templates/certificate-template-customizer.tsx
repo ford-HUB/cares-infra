@@ -31,7 +31,7 @@ import {
   TITLE_MAX_LENGTH,
 } from '../../constants/certificate-design'
 import { CERTIFICATE_FRAME_PRESETS } from '../../constants/certificate-frames'
-import { clampQrPosition } from '../../constants/certificate-layout'
+import { clampQrPosition, clampQrSize } from '../../constants/certificate-layout'
 import {
   TEMPLATE_CATEGORY_LABELS,
   TEMPLATE_CATEGORY_ORDER,
@@ -42,6 +42,7 @@ import {
 import { useCertificateTemplateForm } from '../../hooks/use-certificate-template-form'
 import type {
   CertificateElementId,
+  CertificateElementPosition,
   CertificateFontId,
   CertificateOrientation,
   CertificateTemplate,
@@ -112,6 +113,7 @@ export function CertificateTemplateCustomizer({
     sealSvgName: preview.sealSvgName,
     qrDesign: preview.qrDesign,
     qrColor: preview.qrColor,
+    qrSize: preview.qrSize,
     signatories: preview.signatories ?? [],
   }
 
@@ -122,8 +124,27 @@ export function CertificateTemplateCustomizer({
     const layout = getValues('layout')
     setValue(
       'layout',
-      { ...layout, qr: clampQrPosition(layout.qr, orientation) },
+      { ...layout, qr: clampQrPosition(layout.qr, orientation, getValues('qrSize')) },
       { shouldDirty: true, shouldValidate: true },
+    )
+  }
+
+  /**
+   * A bigger QR needs more room from the edges, so its centre is re-held too;
+   * a drag passes its start so a shrink in the same drag moves it back out.
+   */
+  const setQrSize = (size: number, from?: CertificateElementPosition) => {
+    const next = clampQrSize(size)
+    const layout = getValues('layout')
+    const options = { shouldDirty: true, shouldValidate: true }
+    setValue('qrSize', next, options)
+    setValue(
+      'layout',
+      {
+        ...layout,
+        qr: clampQrPosition(from ?? layout.qr, getValues('orientation'), next),
+      },
+      options,
     )
   }
 
@@ -503,10 +524,12 @@ export function CertificateTemplateCustomizer({
                           shouldValidate: true,
                         })
                       }
+                      onSizeChange={(size) => setQrSize(size)}
                     />
                     <p className="text-[11px] text-gray-500">
                       Every design scans to the certificate&apos;s verify page. Move it in
-                      the layout editor.
+                      the layout editor, and resize it there by its corners or with + and
+                      −.
                     </p>
                   </div>
                 </section>
@@ -628,6 +651,7 @@ export function CertificateTemplateCustomizer({
                     { shouldDirty: true, shouldValidate: true },
                   )
                 }
+                onQrSizeChange={setQrSize}
               />
             </div>
           </form>

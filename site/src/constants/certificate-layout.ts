@@ -27,8 +27,8 @@ export const CERTIFICATE_ELEMENT_LABELS: Record<CertificateElementId, string> = 
 
 /**
  * Centre of the QR where the app has always drawn it: 3.5% in from the
- * bottom-right corner. The mark is a fixed share of the sheet's width, so its
- * height in sheet percent depends on the orientation.
+ * bottom-right corner, at the default size. The mark is a share of the sheet's
+ * width, so its height in sheet percent depends on the orientation.
  */
 export const QR_CORNER_POSITION: Record<CertificateOrientation, CertificateElementPosition> = {
   landscape: { x: 88, y: 87 },
@@ -48,30 +48,63 @@ export function defaultCertificateLayout(
   }
 }
 
-/** The QR mark's size in cqw (shares of the sheet's width), as the app draws it. */
+/** The QR mark's default size in cqw (shares of the sheet's width), as the app draws it. */
 export const QR_MARK_WIDTH_CQW = 17
 export const QR_MARK_HEIGHT_CQW = 14.8
+
+/**
+ * The mark's width in sheet percent; the code is half of it, and its white
+ * margin and captions scale with it. Must match the server's
+ * `CERTIFICATE_QR_SIZE_MIN` / `_MAX`. At the minimum the code is about 2 cm
+ * wide on a printed landscape A4 sheet and 1.5 cm on a portrait one; both scan
+ * on ordinary phones.
+ */
+export const QR_SIZE_DEFAULT = QR_MARK_WIDTH_CQW
+export const QR_SIZE_MIN = 14
+export const QR_SIZE_MAX = 30
+export const QR_SIZE_STEP = 1
+
+/** Drags land on half steps, so sizes read cleanly. */
+export function clampQrSize(size: number): number {
+  return Math.min(QR_SIZE_MAX, Math.max(QR_SIZE_MIN, Math.round(size * 2) / 2))
+}
+
+export function qrSizeOf(design: Pick<CertificateDesign, 'qrSize'>): number {
+  return design.qrSize ?? QR_SIZE_DEFAULT
+}
+
+/** How much of the default mark a size is; every part of the mark scales by it. */
+export function qrScale(size: number): number {
+  return size / QR_MARK_WIDTH_CQW
+}
+
+/** The mark's height in cqw at a size: the code, its margin and the captions. */
+export function qrMarkHeightCqw(size: number): number {
+  return QR_MARK_HEIGHT_CQW * qrScale(size)
+}
 
 /** Clear space kept between the mark and the sheet's edge, in sheet percent. */
 export const QR_EDGE_MARGIN = 1
 
 /** Sheet height in cqw: the sheet is 4:3 or 3:4. */
-const SHEET_HEIGHT_CQW: Record<CertificateOrientation, number> = {
+export const SHEET_HEIGHT_CQW: Record<CertificateOrientation, number> = {
   landscape: 75,
   portrait: (100 * 4) / 3,
 }
 
 /**
  * Keeps the whole mark on the sheet: a QR cut off by the edge won't scan.
- * The centre stays half the mark's size, plus a margin, from every edge.
+ * The centre stays half the mark's size, plus a margin, from every edge, so a
+ * bigger mark is held further in.
  */
 export function clampQrPosition(
   position: CertificateElementPosition,
   orientation: CertificateOrientation,
+  size: number = QR_SIZE_DEFAULT,
 ): CertificateElementPosition {
-  const halfX = QR_MARK_WIDTH_CQW / 2 + QR_EDGE_MARGIN
+  const halfX = size / 2 + QR_EDGE_MARGIN
   const halfY =
-    ((QR_MARK_HEIGHT_CQW / 2) * 100) / SHEET_HEIGHT_CQW[orientation] + QR_EDGE_MARGIN
+    ((qrMarkHeightCqw(size) / 2) * 100) / SHEET_HEIGHT_CQW[orientation] + QR_EDGE_MARGIN
   return {
     x: Math.min(100 - halfX, Math.max(halfX, position.x)),
     y: Math.min(100 - halfY, Math.max(halfY, position.y)),
@@ -82,10 +115,11 @@ export function clampQrPosition(
 export function withQrPosition(
   layout: StoredCertificateLayout,
   orientation: CertificateOrientation,
+  size: number = QR_SIZE_DEFAULT,
 ): CertificateLayout {
   return {
     ...layout,
-    qr: clampQrPosition(layout.qr ?? QR_CORNER_POSITION[orientation], orientation),
+    qr: clampQrPosition(layout.qr ?? QR_CORNER_POSITION[orientation], orientation, size),
   }
 }
 
@@ -93,7 +127,7 @@ export function withQrPosition(
 export const QR_SAMPLE_CODE = 'CERT-0000-000000-SAMPLE'
 export const QR_SAMPLE_RECIPIENT = 'Recipient name'
 
-/** The QR has a fixed size and no typography, and stays out of centring and spacing. */
+/** The QR has no typography, and stays out of centring and spacing. */
 export function isTextElement(id: CertificateElementId): boolean {
   return id !== 'qr'
 }

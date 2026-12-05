@@ -2,6 +2,9 @@ import { asCase } from '../../../../config/test-case';
 import {
   CERTIFICATE_QR_COLORS,
   CERTIFICATE_QR_DESIGNS,
+  CERTIFICATE_QR_SIZE_DEFAULT,
+  CERTIFICATE_QR_SIZE_MAX,
+  CERTIFICATE_QR_SIZE_MIN,
   CertificateDesignSchema,
 } from '../../../../../src/modules/certificate-templates/validators/certificate-templates-site-validator';
 import { toDesignDto } from '../../../../../src/modules/certificate-templates/services/certificate-design-mapper';
@@ -127,6 +130,57 @@ describe('Certificate QR position', () => {
         const plain = toDesignDto(stored, 'template-id');
         expect(plain).not.toHaveProperty('qr_design');
         expect(plain).not.toHaveProperty('qr_color');
+      },
+    );
+  });
+
+  describe('QR size', () => {
+    asCase('valid', 'Operator resizes the QR in the layout editor').it.each([
+      { qr_size: CERTIFICATE_QR_SIZE_MIN },
+      { qr_size: CERTIFICATE_QR_SIZE_DEFAULT },
+      { qr_size: 21.5 },
+      { qr_size: CERTIFICATE_QR_SIZE_MAX },
+    ])('keeps a $qr_size% wide QR', ({ qr_size }) => {
+      const parsed = CertificateDesignSchema.parse({
+        ...designWith(TEXT_LAYOUT),
+        qr_size,
+      });
+      expect(parsed.qr_size).toBe(qr_size);
+    });
+
+    asCase('valid', 'A template saved before the QR could be resized').it(
+      'leaves the size unset, so the QR prints at the size it always had',
+      () => {
+        const parsed = CertificateDesignSchema.parse(designWith(TEXT_LAYOUT));
+        expect(parsed.qr_size).toBeUndefined();
+      },
+    );
+
+    asCase(
+      'valid',
+      'Volunteer opens a certificate whose template resized the QR',
+    ).it('sends the size to the app', () => {
+      const parsed = IssuedDesignResponseSchema.parse({
+        ...issuedDesignWith({ ...TEXT_LAYOUT, qr: { x: 20, y: 80 } }),
+        qr_size: 24,
+      });
+      expect(parsed.qr_size).toBe(24);
+    });
+
+    asCase('valid', 'A stored design is served to the portal or the app').it(
+      'carries the size through, and adds nothing when unset',
+      () => {
+        const stored = {
+          ...designWith(TEXT_LAYOUT),
+          images: [],
+        } as unknown as StoredCertificateDesign;
+
+        expect(
+          toDesignDto({ ...stored, qr_size: 25 }, 'template-id').qr_size,
+        ).toBe(25);
+        expect(toDesignDto(stored, 'template-id')).not.toHaveProperty(
+          'qr_size',
+        );
       },
     );
   });

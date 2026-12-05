@@ -6,6 +6,7 @@
 //                                             bottom-right when none is saved,
 //                                             quiet zone around the code
 //   CertificateQrDesign / qr_design, qr_color the template's QR look
+//   qr_size                                   the mark's size, held on the sheet
 
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -31,12 +32,14 @@ CertificateDesign _design({
   Map<String, dynamic>? qr,
   String? qrDesign,
   String? qrColor,
+  num? qrSize,
 }) => CertificateDesign.fromJson({
   'accent': 'sky',
   'frame': 'plain',
   'layout': _layout(qr: qr),
   'qr_design': ?qrDesign,
   'qr_color': ?qrColor,
+  'qr_size': ?qrSize,
   'headline': 'Certificate of Participation',
   'body': 'This certifies that Ana Reyes took part in Coastal Cleanup.',
 });
@@ -277,6 +280,105 @@ void main() {
       );
 
       expect(find.byType(CertificateVerificationMark), findsNothing);
+    });
+  });
+
+  group('QR size', () {
+    test('reads the size the portal saved', () {
+      expect(_design(qrSize: 24).qrSize, 24);
+      expect(_design(qrSize: 14.5).qrSize, 14.5);
+    });
+
+    test('keeps the size it always printed at on older designs', () {
+      expect(_design().qrSize, 17);
+    });
+
+    Rect codeRect(WidgetTester tester) =>
+        tester.getRect(find.byType(CertificateQrCode));
+
+    Rect padRect(WidgetTester tester) => tester.getRect(
+      find
+          .ancestor(
+            of: find.byType(CertificateQrCode),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+
+    for (final size in [14.0, 17.0, 24.0, 30.0]) {
+      testWidgets('draws a $size% mark with the code at half of it', (
+        tester,
+      ) async {
+        await _pumpSheet(
+          tester,
+          _certificate(_design(qr: {'x': 50, 'y': 50}, qrSize: size)),
+        );
+
+        final mark = tester.getRect(find.byType(CertificateVerificationMark));
+        final code = codeRect(tester);
+        final pad = padRect(tester);
+        expect(mark.width, closeTo(_sheetWidth * size / 100, 0.5));
+        expect(code.width, closeTo(_sheetWidth * size / 200, 0.5));
+        // The quiet zone grows with the code.
+        expect(code.left - pad.left, closeTo(code.width / 8, 0.5));
+        expect(
+          mark.height,
+          closeTo(_sheetWidth * 0.148 * size / 17, _sheetWidth * 0.004),
+        );
+      });
+    }
+
+    testWidgets('scales the captions with the mark', (tester) async {
+      double codeCaption() => tester
+          .widget<Text>(find.text('CERT-2026-000001-4BDEB5B8'))
+          .style!
+          .fontSize!;
+
+      await _pumpSheet(tester, _certificate(_design(qr: {'x': 50, 'y': 50})));
+      final base = codeCaption();
+      await _pumpSheet(
+        tester,
+        _certificate(_design(qr: {'x': 50, 'y': 50}, qrSize: 25.5)),
+      );
+      expect(codeCaption(), closeTo(base * 1.5, 0.01));
+    });
+
+    testWidgets('holds a size outside the limits to the nearest limit', (
+      tester,
+    ) async {
+      for (final (saved, drawn) in [(5, 14), (60, 30)]) {
+        await _pumpSheet(
+          tester,
+          _certificate(_design(qr: {'x': 50, 'y': 50}, qrSize: saved)),
+        );
+        final mark = tester.getRect(find.byType(CertificateVerificationMark));
+        expect(mark.width, closeTo(_sheetWidth * drawn / 100, 0.5));
+      }
+    });
+
+    testWidgets('keeps the largest mark whole at every edge and orientation', (
+      tester,
+    ) async {
+      for (final orientation in ['landscape', 'portrait']) {
+        for (final qr in [
+          {'x': 100, 'y': 100},
+          {'x': 0, 'y': 0},
+          {'x': 100, 'y': 0},
+          {'x': 0, 'y': 100},
+        ]) {
+          await _pumpSheet(
+            tester,
+            _certificate(_design(qr: qr, qrSize: 30), orientation: orientation),
+          );
+
+          final area = _drawArea(tester);
+          final mark = tester.getRect(find.byType(CertificateVerificationMark));
+          expect(mark.left, greaterThanOrEqualTo(area.left - 0.5));
+          expect(mark.top, greaterThanOrEqualTo(area.top - 0.5));
+          expect(mark.right, lessThanOrEqualTo(area.right + 0.5));
+          expect(mark.bottom, lessThanOrEqualTo(area.bottom + 0.5));
+        }
+      }
     });
   });
 }

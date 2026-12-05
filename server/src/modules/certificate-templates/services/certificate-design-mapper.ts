@@ -62,6 +62,7 @@ export function toDesignDto(
     })),
     ...(design.qr_design ? { qr_design: design.qr_design } : {}),
     ...(design.qr_color ? { qr_color: design.qr_color } : {}),
+    ...(design.qr_size !== undefined ? { qr_size: design.qr_size } : {}),
   };
 }
 

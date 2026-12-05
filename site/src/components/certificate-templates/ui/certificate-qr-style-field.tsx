@@ -1,3 +1,5 @@
+import { Minus, Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
@@ -11,6 +13,12 @@ import {
   qrDesignOf,
   qrInkOf,
 } from '../../../constants/certificate-qr'
+import {
+  QR_SIZE_MAX,
+  QR_SIZE_MIN,
+  QR_SIZE_STEP,
+  qrSizeOf,
+} from '../../../constants/certificate-layout'
 import type {
   CertificateDesign,
   CertificateQrColor,
@@ -22,6 +30,8 @@ interface CertificateQrStyleFieldProps {
   design: CertificateDesign
   onDesignChange: (design: CertificateQrDesign) => void
   onColorChange: (color: CertificateQrColor) => void
+  /** Percent of the sheet's width. */
+  onSizeChange: (size: number) => void
 }
 
 /** Each tile is a real code in that design, so what is picked is what prints. */
@@ -29,9 +39,11 @@ export function CertificateQrStyleField({
   design,
   onDesignChange,
   onColorChange,
+  onSizeChange,
 }: CertificateQrStyleFieldProps) {
   const current = qrDesignOf(design)
   const ink = qrInkOf(design)
+  const size = qrSizeOf(design)
 
   return (
     <div className="space-y-2">
@@ -88,6 +100,42 @@ export function CertificateQrStyleField({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
+
+      <div className="flex items-center gap-1.5">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          aria-label="Smaller QR"
+          disabled={size <= QR_SIZE_MIN}
+          onClick={() => onSizeChange(size - QR_SIZE_STEP)}
+        >
+          <Minus className="h-3.5 w-3.5" />
+        </Button>
+        <input
+          type="range"
+          min={QR_SIZE_MIN}
+          max={QR_SIZE_MAX}
+          step={QR_SIZE_STEP / 2}
+          value={size}
+          aria-label="QR size, percent of the sheet's width"
+          onChange={(event) => onSizeChange(Number(event.currentTarget.value))}
+          className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[var(--cares-primary)]"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          aria-label="Larger QR"
+          disabled={size >= QR_SIZE_MAX}
+          onClick={() => onSizeChange(size + QR_SIZE_STEP)}
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </Button>
+        <span className="w-14 text-right text-[11px] text-gray-600 tabular-nums">
+          {size}% wide
+        </span>
+      </div>
     </div>
   )
 }

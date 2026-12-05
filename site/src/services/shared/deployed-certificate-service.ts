@@ -56,6 +56,8 @@ interface DeployedDesignApi {
   /** Absent on designs saved before QR designs existed. */
   qr_design?: CertificateDesign['qrDesign']
   qr_color?: CertificateDesign['qrColor']
+  /** Absent on designs saved before the QR could be resized. */
+  qr_size?: number
   images: CertificateDesign['images']
   signatories: DeployedSignatoryApi[]
 }
@@ -98,7 +100,7 @@ function mapDesign(
     frame: design.frame,
     frameSvgUrl: design.frame_svg_url,
     frameSvgName: design.frame_svg_name,
-    layout: withQrPosition(design.layout, orientation),
+    layout: withQrPosition(design.layout, orientation, design.qr_size),
     font: design.font,
     elementFonts: design.element_fonts,
     elementSizes: design.element_sizes,
@@ -118,6 +120,7 @@ function mapDesign(
     sealSvgName: design.seal_svg_name,
     qrDesign: design.qr_design,
     qrColor: design.qr_color,
+    qrSize: design.qr_size,
     images: design.images,
     signatories: design.signatories.map(mapSignatory),
   }

@@ -13,13 +13,19 @@ import {
   CERTIFICATE_ELEMENT_ORDER,
   NUDGE_STEP,
   NUDGE_STEP_LARGE,
+  QR_MARK_HEIGHT_CQW,
+  QR_MARK_WIDTH_CQW,
+  QR_SIZE_STEP,
+  SHEET_HEIGHT_CQW,
   centerHorizontally,
   clampPosition,
   clampQrPosition,
+  clampQrSize,
   defaultCertificateLayout,
   distributeVertically,
   isElementVisible,
   isTextElement,
+  qrSizeOf,
   snapToGuides,
 } from '../../constants/certificate-layout'
 import {
@@ -41,6 +47,7 @@ import {
 import type {
   CertificateDesign,
   CertificateElementId,
+  CertificateElementPosition,
   CertificateFontId,
   CertificateFontWeight,
   CertificateTextAlign,
@@ -112,6 +119,17 @@ const BLOCK_HANDLES = [
 
 type BlockHandle = (typeof BLOCK_HANDLES)[number]
 
+/** The QR keeps its shape, so it only gets the corners. */
+const QR_HANDLES = BLOCK_HANDLES.filter((handle) => handle.dx !== 0 && handle.dy !== 0)
+
+/** Keys that grow or shrink the selected QR. */
+const QR_SIZE_KEYS: Record<string, number> = {
+  '+': QR_SIZE_STEP,
+  '=': QR_SIZE_STEP,
+  '-': -QR_SIZE_STEP,
+  _: -QR_SIZE_STEP,
+}
+
 interface CertificateLayoutEditorProps {
   design: CertificateDesign
   orientation: CertificateOrientation
@@ -133,6 +151,11 @@ interface CertificateLayoutEditorProps {
     weight: CertificateFontWeight | undefined,
   ) => void
   onUnderlineChange: (target: CertificateElementId, underline: boolean) => void
+  /**
+   * Percent of sheet width; the parent re-holds the QR on the sheet at the new
+   * size, from `from` when given (a drag's start, so shrinking back undoes it).
+   */
+  onQrSizeChange: (size: number, from?: CertificateElementPosition) => void
 }
 
 /** Positions are sheet percentages, so a layout holds at any print size. */
@@ -149,6 +172,7 @@ export function CertificateLayoutEditor({
   onHeightChange,
   onWeightChange,
   onUnderlineChange,
+  onQrSizeChange,
 }: CertificateLayoutEditorProps) {
   const sheetRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<CertificateElementId | null>(null)
@@ -165,6 +189,7 @@ export function CertificateLayoutEditor({
   const preset = CERTIFICATE_FRAME_PRESETS[design.frame]
   const portrait = orientation === 'portrait'
   const uploaded = Boolean(design.frameSvgUrl)
+  const qrSize = qrSizeOf(design)
 
   const visible = CERTIFICATE_ELEMENT_ORDER.filter((id) => isElementVisible(id, design))
   const textBlocks = visible.filter(isTextElement)
@@ -177,7 +202,7 @@ export function CertificateLayoutEditor({
   // The QR is held fully on the sheet so it still scans; text blocks use the general bounds.
   const place = (id: CertificateElementId, x: number, y: number) =>
     id === 'qr'
-      ? clampQrPosition({ x, y }, orientation)
+      ? clampQrPosition({ x, y }, orientation, qrSize)
       : { x: clampPosition(x), y: clampPosition(y) }
 
   const move = (id: CertificateElementId, x: number, y: number) => {
@@ -342,8 +367,56 @@ export function CertificateLayoutEditor({
       window.addEventListener('pointerup', onUp, { once: true })
     }
 
+  /**
+   * Resizes the QR around its centre, keeping its shape: whichever way the
+   * corner is pulled further sets the size.
+   */
+  const startQrResize = (handle: BlockHandle) => (event: React.PointerEvent) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+
+    const sheet = sheetRef.current?.getBoundingClientRect()
+    if (!sheet) return
+
+    const startSize = qrSize
+    const startPosition = { ...design.layout.qr }
+    const startX = event.clientX
+    const startY = event.clientY
+    // Sheet-height percent to mark width: through cqw, then the mark's aspect.
+    const heightToWidth =
+      (SHEET_HEIGHT_CQW[orientation] / 100) * (QR_MARK_WIDTH_CQW / QR_MARK_HEIGHT_CQW)
+
+    setSelected('qr')
+    setResizing('qr')
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const byWidth = ((moveEvent.clientX - startX) / sheet.width) * 100 * handle.dx * 2
+      const byHeight =
+        ((moveEvent.clientY - startY) / sheet.height) * 100 * handle.dy * 2 * heightToWidth
+      const delta = Math.abs(byWidth) >= Math.abs(byHeight) ? byWidth : byHeight
+      onQrSizeChange(clampQrSize(startSize + delta), startPosition)
+    }
+
+    const onUp = () => {
+      setResizing(null)
+      window.removeEventListener('pointermove', onMove)
+    }
+
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp, { once: true })
+  }
+
   // Arrow keys nudge the selected block, so a layout can be finished without a mouse.
+  // On the QR, + and - resize it.
   const onKeyDown = (id: CertificateElementId) => (event: React.KeyboardEvent) => {
+    const grow = id === 'qr' ? QR_SIZE_KEYS[event.key] : undefined
+    if (grow !== undefined) {
+      event.preventDefault()
+      onQrSizeChange(clampQrSize(qrSize + grow))
+      return
+    }
+
     const step = event.shiftKey ? NUDGE_STEP_LARGE : NUDGE_STEP
     const position = design.layout[id]
 
@@ -424,7 +497,13 @@ export function CertificateLayoutEditor({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => onLayoutChange(defaultCertificateLayout(orientation))}
+            onClick={() => {
+              const layout = defaultCertificateLayout(orientation)
+              onLayoutChange({
+                ...layout,
+                qr: clampQrPosition(layout.qr, orientation, qrSize),
+              })
+            }}
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset
@@ -496,7 +575,11 @@ export function CertificateLayoutEditor({
                   key={id}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${CERTIFICATE_ELEMENT_LABELS[id]} — drag to position`}
+                  aria-label={
+                    id === 'qr'
+                      ? `${CERTIFICATE_ELEMENT_LABELS[id]} — drag to position, plus or minus to resize`
+                      : `${CERTIFICATE_ELEMENT_LABELS[id]} — drag to position`
+                  }
                   aria-pressed={isSelected}
                   onPointerDown={(event) => {
                     setSelectedImage(null)
@@ -526,6 +609,7 @@ export function CertificateLayoutEditor({
                     <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded bg-gray-900 px-1.5 py-0.5 text-[10px] whitespace-nowrap text-white tabular-nums">
                       {CERTIFICATE_ELEMENT_LABELS[id]} · {position.x.toFixed(0)}%,{' '}
                       {position.y.toFixed(0)}%
+                      {id === 'qr' && ` · ${qrSize}% wide`}
                     </span>
                   )}
                   <CertificateBlockContent
@@ -535,14 +619,15 @@ export function CertificateLayoutEditor({
                     fixedHeight={height !== undefined}
                   />
 
-                  {/* Grips also show on hover, so an edge is grabbable before selecting. The QR's size is fixed. */}
-                  {isTextElement(id) &&
-                    (isSelected || hovered === id || resizing === id) &&
-                    BLOCK_HANDLES.map((handle) => (
+                  {/* Grips also show on hover, so an edge is grabbable before selecting. */}
+                  {(isSelected || hovered === id || resizing === id) &&
+                    (isTextElement(id) ? BLOCK_HANDLES : QR_HANDLES).map((handle) => (
                       <span
                         key={handle.id}
                         role="presentation"
-                        onPointerDown={startBoxResize(id, handle)}
+                        onPointerDown={
+                          isTextElement(id) ? startBoxResize(id, handle) : startQrResize(handle)
+                        }
                         className={cn(
                           'absolute rounded-full border border-white bg-[var(--cares-primary)]',
                           handle.className,

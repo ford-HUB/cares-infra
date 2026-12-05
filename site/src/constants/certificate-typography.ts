@@ -34,7 +34,7 @@ export const DEFAULT_ELEMENT_WIDTHS: Record<CertificateElementId, number> = {
   body: 70,
   seal: 10,
   signatures: 80,
-  /** Fixed: the app draws the QR mark at 17% of the sheet's width. */
+  /** The QR's own size (`qrSize`) wins; the app draws it at 17% by default. */
   qr: 17,
 }
 
@@ -77,6 +77,7 @@ export function elementWidth(
   design: CertificateDesign,
   id: CertificateElementId,
 ): number {
+  if (id === 'qr') return design.qrSize ?? DEFAULT_ELEMENT_WIDTHS.qr
   return design.elementWidths?.[id] ?? DEFAULT_ELEMENT_WIDTHS[id]
 }
 

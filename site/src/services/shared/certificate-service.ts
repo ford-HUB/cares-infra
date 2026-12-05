@@ -13,7 +13,11 @@ import type {
   CertificateOrientation,
   StoredCertificateLayout,
 } from '../../types/certificate-template'
-import { clampQrPosition, withQrPosition } from '../../constants/certificate-layout'
+import {
+  clampQrPosition,
+  qrSizeOf,
+  withQrPosition,
+} from '../../constants/certificate-layout'
 import { apiClient, parseApiError } from '../api-client'
 import { resolveDesignAssets, toStoredDesignAssets } from './certificate-asset-cache'
 
@@ -47,6 +51,8 @@ interface CertificateDesignApi {
   /** Absent on designs saved before QR designs existed. */
   qr_design?: CertificateDesign['qrDesign']
   qr_color?: CertificateDesign['qrColor']
+  /** Absent on designs saved before the QR could be resized. */
+  qr_size?: number
   images: {
     id: string
     url: string
@@ -117,7 +123,7 @@ function mapDesign(
     frame: design.frame,
     frameSvgUrl: design.frame_svg_url,
     frameSvgName: design.frame_svg_name,
-    layout: withQrPosition(design.layout, orientation),
+    layout: withQrPosition(design.layout, orientation, design.qr_size),
     font: design.font,
     elementFonts: design.element_fonts,
     elementSizes: design.element_sizes,
@@ -137,6 +143,7 @@ function mapDesign(
     sealSvgName: design.seal_svg_name,
     qrDesign: design.qr_design,
     qrColor: design.qr_color,
+    qrSize: design.qr_size,
     images: design.images,
     signatories: signatories.map(mapSignatory),
   }
@@ -176,10 +183,10 @@ function toSavePayload(input: CertificateTemplateInput) {
       frame: design.frame,
       frame_svg_url: design.frameSvgUrl,
       frame_svg_name: design.frameSvgName,
-      // Re-held on the sheet in case the orientation changed after the QR was placed.
+      // Re-held on the sheet in case the orientation or size changed after the QR was placed.
       layout: {
         ...design.layout,
-        qr: clampQrPosition(design.layout.qr, input.orientation),
+        qr: clampQrPosition(design.layout.qr, input.orientation, qrSizeOf(design)),
       },
       font: design.font,
       element_fonts: design.elementFonts ?? {},
@@ -200,6 +207,7 @@ function toSavePayload(input: CertificateTemplateInput) {
       seal_svg_name: design.sealSvgName,
       qr_design: design.qrDesign,
       qr_color: design.qrColor,
+      qr_size: design.qrSize,
       images: design.images,
     },
     signatories: design.signatories.map((signatory) => ({

@@ -25,7 +25,11 @@ import {
 } from '../constants/certificate-typography'
 import { CERTIFICATE_FRAME_ORDER } from '../constants/certificate-frames'
 import { CERTIFICATE_SEAL_ORDER } from '../constants/certificate-seals'
-import { CERTIFICATE_ELEMENT_ORDER } from '../constants/certificate-layout'
+import {
+  CERTIFICATE_ELEMENT_ORDER,
+  QR_SIZE_MAX,
+  QR_SIZE_MIN,
+} from '../constants/certificate-layout'
 import { TEMPLATE_CATEGORY_ORDER, TEMPLATE_STATUS_ORDER } from '../constants/certificate-templates'
 
 // Filled from the picked coordinator; guards shape, not typed text.
@@ -152,6 +156,7 @@ export const certificateTemplateSchema = z.object({
   sealSvgName: z.string().optional(),
   qrDesign: z.enum(CERTIFICATE_QR_DESIGN_ORDER),
   qrColor: z.enum(CERTIFICATE_QR_COLOR_ORDER),
+  qrSize: z.number().min(QR_SIZE_MIN).max(QR_SIZE_MAX),
   signatories: z
     .array(signatorySchema)
     .min(1, 'A certificate needs at least one signatory')

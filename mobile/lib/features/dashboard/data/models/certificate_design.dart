@@ -28,6 +28,7 @@ class CertificateDesign {
     this.images = const [],
     this.qrDesign = 'classic',
     this.qrColor = 'ink',
+    this.qrSize = defaultQrSize,
     this.signatories = const [],
   });
 
@@ -66,6 +67,7 @@ class CertificateDesign {
       sealSvgUrl: json['seal_svg_url'] as String?,
       qrDesign: json['qr_design'] as String? ?? 'classic',
       qrColor: json['qr_color'] as String? ?? 'ink',
+      qrSize: (json['qr_size'] as num?)?.toDouble() ?? defaultQrSize,
       images: (json['images'] as List<dynamic>? ?? const [])
           .map((e) => CertificateImage.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -120,6 +122,12 @@ class CertificateDesign {
 
   /// `ink` or `accent` (the sheet accent's dark tone).
   final String qrColor;
+
+  /// The verification QR mark's width, percent of the sheet's width; 17 (the
+  /// size it always printed at) on designs saved before it could be resized.
+  final double qrSize;
+
+  static const defaultQrSize = 17.0;
   final List<CertificateSignatory> signatories;
 
   static const defaultLayout = <String, CertificatePoint>{

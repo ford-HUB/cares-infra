@@ -129,6 +129,7 @@ class _DesignedSheet extends StatelessWidget {
       color: design.qrColor == 'accent'
           ? certificatePalette(design.accent).headline
           : certificateInk,
+      size: design.qrSize,
     );
     final position = design.qrPosition;
     if (position == null) {
@@ -141,8 +142,11 @@ class _DesignedSheet extends StatelessWidget {
     // Same 1% clear space from each edge as the portal's `QR_EDGE_MARGIN`.
     final edgeX = width * 0.01;
     final edgeY = height * 0.01;
-    final halfWidth = width * CertificateVerificationMark.widthFactor / 2;
-    final halfHeight = width * CertificateVerificationMark.heightFactor / 2;
+    // A bigger mark is held further in, so it stays whole at any size.
+    final halfWidth =
+        width * CertificateVerificationMark.widthFactorFor(design.qrSize) / 2;
+    final halfHeight =
+        width * CertificateVerificationMark.heightFactorFor(design.qrSize) / 2;
     final centreX = (width * position.x / 100).clamp(
       halfWidth + edgeX,
       width - halfWidth - edgeX,

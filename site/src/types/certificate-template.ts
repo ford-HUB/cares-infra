@@ -167,6 +167,8 @@ export interface CertificateDesign {
   qrDesign?: CertificateQrDesign
   /** Absent means `ink`. */
   qrColor?: CertificateQrColor
+  /** The QR mark's width, percent of the sheet's width; absent is the 17 it always printed at. */
+  qrSize?: number
 }
 
 export interface CertificateTemplate {

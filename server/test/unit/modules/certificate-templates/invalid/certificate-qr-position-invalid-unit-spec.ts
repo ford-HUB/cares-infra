@@ -1,5 +1,9 @@
 import { asCase } from '../../../../config/test-case';
-import { CertificateDesignSchema } from '../../../../../src/modules/certificate-templates/validators/certificate-templates-site-validator';
+import {
+  CERTIFICATE_QR_SIZE_MAX,
+  CERTIFICATE_QR_SIZE_MIN,
+  CertificateDesignSchema,
+} from '../../../../../src/modules/certificate-templates/validators/certificate-templates-site-validator';
 import { TEXT_LAYOUT, designWith } from '../certificate-qr-position-support';
 
 describe('Certificate QR position', () => {
@@ -66,6 +70,29 @@ describe('Certificate QR position', () => {
         CertificateDesignSchema.safeParse({
           ...designWith(TEXT_LAYOUT),
           qr_color: value,
+        }).success,
+      ).toBe(false);
+    });
+  });
+
+  describe('QR size', () => {
+    asCase(
+      'invalid',
+      'Client sends a QR size too small to scan or too large for the sheet',
+    ).it.each([
+      { label: 'just under the minimum', value: CERTIFICATE_QR_SIZE_MIN - 0.1 },
+      { label: 'zero', value: 0 },
+      { label: 'a negative size', value: -17 },
+      { label: 'just over the maximum', value: CERTIFICATE_QR_SIZE_MAX + 0.1 },
+      { label: 'the whole sheet', value: 100 },
+      { label: 'infinity', value: Number.POSITIVE_INFINITY },
+      { label: 'a number as text', value: '17' },
+      { label: 'null', value: null },
+    ])('refuses $label', ({ value }) => {
+      expect(
+        CertificateDesignSchema.safeParse({
+          ...designWith(TEXT_LAYOUT),
+          qr_size: value,
         }).success,
       ).toBe(false);
     });

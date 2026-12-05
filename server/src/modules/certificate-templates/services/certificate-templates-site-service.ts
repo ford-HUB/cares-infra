@@ -37,6 +37,7 @@ import {
 import {
   CERTIFICATE_IMAGE_MAX_BYTES,
   CERTIFICATE_IMAGE_MIMES,
+  CERTIFICATE_QR_SIZE_DEFAULT,
   CERTIFICATE_SVG_MAX_BYTES,
   CERTIFICATE_SVG_MIMES,
   SIGNATURE_IMAGE_TOKEN,
@@ -484,6 +485,9 @@ export class CertificateTemplatesSiteService {
         images,
         ...(incoming.qr_design ? { qr_design: incoming.qr_design } : {}),
         ...(incoming.qr_color ? { qr_color: incoming.qr_color } : {}),
+        ...(incoming.qr_size !== undefined
+          ? { qr_size: incoming.qr_size }
+          : {}),
       },
       orphanAssetIds: [...known].filter((assetId) => !used.has(assetId)),
     };
@@ -699,6 +703,11 @@ function diffTemplate(
       next.design.qr_design ?? 'classic',
     ],
     ['qr_color', design.qr_color ?? 'ink', next.design.qr_color ?? 'ink'],
+    [
+      'qr_size',
+      String(design.qr_size ?? CERTIFICATE_QR_SIZE_DEFAULT),
+      String(next.design.qr_size ?? CERTIFICATE_QR_SIZE_DEFAULT),
+    ],
   ];
 
   const changes = pairs

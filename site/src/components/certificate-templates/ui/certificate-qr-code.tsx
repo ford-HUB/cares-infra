@@ -14,6 +14,7 @@ interface CertificateQrCodeProps {
   design: CertificateQrDesign
   color: string
   className?: string
+  style?: React.CSSProperties
 }
 
 /** Corner radii of a rounded eye, in modules: ring, its hole, and the centre. */
@@ -46,6 +47,7 @@ export function CertificateQrCode({
   design,
   color,
   className,
+  style,
 }: CertificateQrCodeProps) {
   const preset = CERTIFICATE_QR_DESIGNS[design]
 
@@ -73,6 +75,7 @@ export function CertificateQrCode({
     <svg
       viewBox={`0 0 ${count} ${count}`}
       className={className}
+      style={style}
       fill={color}
       shapeRendering={preset.modules === 'square' ? 'crispEdges' : undefined}
       role="img"
