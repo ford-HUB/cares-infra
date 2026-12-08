@@ -32,11 +32,15 @@ interface ReportLibraryProps {
   onMove: (report: MonthlyReport, folderId: string | null) => void
 }
 
-/** Folder names, plus the college code a college folder stands for (`CCS`). */
+/**
+ * The library's one search: a folder's name, the college code a college folder
+ * stands for (`CCS`), or the coordinator of any report filed in it.
+ */
 function folderMatches(folder: LibraryFolder, term: string): boolean {
   return (
     folder.name.toLowerCase().includes(term) ||
-    (folder.department?.toLowerCase().includes(term) ?? false)
+    (folder.department?.toLowerCase().includes(term) ?? false) ||
+    folder.reports.some((report) => report.submittedBy.name.toLowerCase().includes(term))
   )
 }
 
@@ -153,11 +157,12 @@ export function ReportLibrary({
     emptyMessage = 'Open All folders, then use the ⋮ on any report to move it in here.'
   } else if (searchMissed) {
     emptyTitle = 'No folder matches your search'
-    emptyMessage = 'Search by folder name or college code, such as CCS.'
+    emptyMessage = 'Search by folder name, college code such as CCS, or coordinator name.'
   }
 
   return (
-    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+    // -m-1 p-1: room for the search box's focus ring, which the scroll container would clip.
+    <div className="-m-1 min-h-0 flex-1 space-y-4 overflow-y-auto p-1">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {openFolder ? (
           <button
@@ -204,8 +209,8 @@ export function ReportLibrary({
             <ReportSearchInput
               value={folderSearch}
               onChange={setFolderSearch}
-              label="Search folders"
-              placeholder="Search folders"
+              label="Search folders by name or coordinator"
+              placeholder="Search folder or coordinator"
               className="w-full max-w-72"
             />
           )}

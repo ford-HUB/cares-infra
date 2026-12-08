@@ -40,8 +40,6 @@ export function MonthlyReportsPage({ periodType = 'monthly' }: MonthlyReportsPag
     periods,
     period,
     setPeriod,
-    search,
-    setSearch,
     initialized,
     error,
     fetchReports,
@@ -103,13 +101,11 @@ export function MonthlyReportsPage({ periodType = 'monthly' }: MonthlyReportsPag
         title={LIBRARY_COPY[periodType].title}
         description={LIBRARY_COPY[periodType].description}
         noun="approved"
-        search={search}
         period={period}
         periods={periods}
         shown={approved.length}
         total={reports.filter((report) => report.status === 'approved').length}
         initialized={initialized}
-        onSearchChange={setSearch}
         onPeriodChange={setPeriod}
       />
 
