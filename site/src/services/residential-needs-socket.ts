@@ -4,8 +4,9 @@ import {
   RESIDENTIAL_NEEDS_SOCKET_NAMESPACE,
 } from '../constants/residential-needs'
 import { TOKEN_KEY } from '../constants/session'
+import { API_BASE_URL } from '../config/api-config'
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+const baseUrl = API_BASE_URL
 
 let socket: Socket | null = null
 const listeners = new Set<() => void>()
