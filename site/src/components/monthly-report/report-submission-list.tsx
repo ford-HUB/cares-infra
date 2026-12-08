@@ -104,10 +104,11 @@ export function ReportSubmissionList({
               aria-pressed={report.id === selectedId}
               onClick={() => onSelect(report)}
               className={cn(
-                'flex w-full flex-col gap-1.5 border-b border-gray-100 px-4 py-3 text-left transition-colors',
+                'relative flex w-full flex-col gap-1.5 border-b border-gray-100 px-4 py-3 text-left transition-colors',
                 'focus-visible:ring-2 focus-visible:ring-[var(--cares-primary)] focus-visible:outline-none focus-visible:-outline-offset-2',
+                // A green wash plus a solid bar on the left edge, so the open report is obvious at a glance.
                 report.id === selectedId
-                  ? 'bg-green-50/70'
+                  ? 'bg-green-100/80 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-green-600'
                   : 'hover:bg-gray-50',
               )}
             >
