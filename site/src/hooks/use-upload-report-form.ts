@@ -1,17 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import toast from 'react-hot-toast'
 import { formatFileSize } from '../constants/formatting'
 import {
   REPORT_DOCUMENT_MAX_BYTES,
   REPORT_DOCUMENT_MAX_COUNT,
+  reportDepartmentFor,
   reportDocumentKindFor,
   type UploadReportStep,
 } from '../constants/monthly-report'
 import { parseApiError } from '../services/api-client'
 import { useAuthStore } from '../store/auth-store'
 import { useMonthlyReportStore } from '../store/monthly-report-store'
+import { useProfileStore } from '../store/profile-store'
 import type { ReportDocumentKind } from '../types/monthly-report'
 import {
   uploadReportDefaultValues,
@@ -29,7 +31,7 @@ export interface UploadAttachment {
   error: string | null
 }
 
-const DETAILS_FIELDS = ['title', 'period', 'department', 'summary', 'metrics'] as const
+const DETAILS_FIELDS = ['periodType', 'title', 'period', 'summary'] as const
 
 function attachmentId(file: File) {
   return `${file.name}-${file.size}-${file.lastModified}`
@@ -39,6 +41,15 @@ export function useUploadReportForm() {
   const user = useAuthStore((s) => s.user)
   const reports = useMonthlyReportStore((s) => s.reports)
   const submit = useMonthlyReportStore((s) => s.submit)
+
+  // Locked to the coordinator's own college; the server files it there whatever is sent.
+  const profileDepartment = useProfileStore((s) => s.profile?.department)
+  const profileInitialized = useProfileStore((s) => s.initialized)
+  const ensureProfile = useProfileStore((s) => s.ensureProfile)
+  useEffect(() => {
+    void ensureProfile()
+  }, [ensureProfile])
+  const department = reportDepartmentFor(profileDepartment)
 
   const [step, setStep] = useState<UploadReportStep>('details')
   const [attachments, setAttachments] = useState<UploadAttachment[]>([])
@@ -115,6 +126,7 @@ export function useUploadReportForm() {
     setAttachments((current) => current.filter((one) => one.id !== id))
 
   const goToFiles = async () => {
+    if (!department) return
     const valid = await form.trigger([...DETAILS_FIELDS])
     if (valid) setStep('files')
   }
@@ -123,7 +135,7 @@ export function useUploadReportForm() {
 
   const ready = attachments.filter((one) => one.content !== null)
   const stillReading = attachments.some((one) => one.content === null && !one.error)
-  const canSubmit = ready.length > 0 && !stillReading && !submitting
+  const canSubmit = Boolean(department) && ready.length > 0 && !stillReading && !submitting
 
   const onSubmit = form.handleSubmit(async (values) => {
     if (ready.length === 0) {
@@ -135,16 +147,15 @@ export function useUploadReportForm() {
     try {
       const created = await submit({
         title: values.title,
+        periodType: values.periodType,
         period: values.period,
-        department: values.department,
         summary: values.summary,
-        metrics: values.metrics,
         documents: ready.map((one) => ({ fileName: one.file.name, content: one.content! })),
       })
 
       toast.success(`${created.reference} sent to the director for review`)
-      // Coordinators file for the same college every month.
-      form.reset({ ...uploadReportDefaultValues, department: values.department })
+      // The next upload is most likely the same kind.
+      form.reset({ ...uploadReportDefaultValues, periodType: values.periodType })
       setAttachments([])
       setStep('details')
     } catch (error) {
@@ -156,6 +167,9 @@ export function useUploadReportForm() {
 
   return {
     form,
+    department,
+    profileDepartment,
+    profileInitialized,
     step,
     attachments,
     submitting,

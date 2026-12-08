@@ -7,6 +7,9 @@ export type MonthlyReportStatus =
 
 export type ReportDepartment = 'CCS' | 'CBA' | 'CEA' | 'CNAHS' | 'CAS' | 'CCJE'
 
+/** Annual reports are uploaded and reviewed like monthly ones. */
+export type ReportPeriodType = 'monthly' | 'annual'
+
 /** Anything but pdf/image is download-only. */
 export type ReportDocumentKind = 'docx' | 'pdf' | 'xlsx' | 'image'
 
@@ -54,8 +57,9 @@ export interface MonthlyReport {
   /** e.g. `MR-2026-014`. */
   reference: string
   title: string
-  /** `YYYY-MM`. */
+  /** `YYYY-MM` for a monthly report, `YYYY` for an annual one. */
   period: string
+  periodType: ReportPeriodType
   department: ReportDepartment
   status: MonthlyReportStatus
   submittedBy: ReportSubmitter

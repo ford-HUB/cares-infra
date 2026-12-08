@@ -8,6 +8,7 @@ import {
   DEPARTMENT_LABELS,
   DEPARTMENT_ORDER,
   formatReportPeriod,
+  hasReportFigures,
 } from '../../constants/monthly-report'
 import type {
   LibraryFolder,
@@ -160,34 +161,39 @@ export function ReportLibrary({
             </div>
           </div>
 
-          <div className="hidden w-px self-stretch bg-gray-100 lg:block" />
+          {/* Figures come only from reports filed before the form stopped asking for them. */}
+          {hasReportFigures(totals) && (
+            <>
+              <div className="hidden w-px self-stretch bg-gray-100 lg:block" />
 
-          <div className="min-w-0 flex-1 space-y-3">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Figure label="Events" value={formatNumber(totals.events)} />
-              <Figure label="Volunteers" value={formatNumber(totals.volunteers)} />
-              <Figure label="Service hours" value={formatNumber(totals.serviceHours)} />
-              <Figure label="Beneficiaries" value={formatNumber(totals.beneficiaries)} />
-            </div>
+              <div className="min-w-0 flex-1 space-y-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <Figure label="Events" value={formatNumber(totals.events)} />
+                  <Figure label="Volunteers" value={formatNumber(totals.volunteers)} />
+                  <Figure label="Service hours" value={formatNumber(totals.serviceHours)} />
+                  <Figure label="Beneficiaries" value={formatNumber(totals.beneficiaries)} />
+                </div>
 
-            <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-gray-100">
-              {DEPARTMENT_ORDER.map((department) => {
-                const hours = sumMetrics(
-                  reports.filter((report) => report.department === department),
-                ).serviceHours
-                if (hours === 0) return null
+                <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-gray-100">
+                  {DEPARTMENT_ORDER.map((department) => {
+                    const hours = sumMetrics(
+                      reports.filter((report) => report.department === department),
+                    ).serviceHours
+                    if (hours === 0) return null
 
-                return (
-                  <div
-                    key={department}
-                    title={`${DEPARTMENT_LABELS[department]} — ${formatNumber(hours)} hours`}
-                    className={cn('h-full rounded-full', DEPARTMENT_BAR_STYLES[department])}
-                    style={{ width: `${share(hours) * 100}%` }}
-                  />
-                )
-              })}
-            </div>
-          </div>
+                    return (
+                      <div
+                        key={department}
+                        title={`${DEPARTMENT_LABELS[department]} — ${formatNumber(hours)} hours`}
+                        className={cn('h-full rounded-full', DEPARTMENT_BAR_STYLES[department])}
+                        style={{ width: `${share(hours) * 100}%` }}
+                      />
+                    )
+                  })}
+                </div>
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
 

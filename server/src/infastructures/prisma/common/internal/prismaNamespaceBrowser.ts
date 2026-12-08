@@ -683,6 +683,7 @@ export const MonthlyReportScalarFieldEnum = {
   reference: 'reference',
   title: 'title',
   period: 'period',
+  period_type: 'period_type',
   department: 'department',
   status: 'status',
   summary: 'summary',

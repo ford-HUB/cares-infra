@@ -15,13 +15,19 @@ import {
 } from '../../constants/monthly-report'
 import { useMonthlyReportScope } from '../../hooks/use-monthly-report-scope'
 import { useProfileStore } from '../../store/profile-store'
-import type { MonthlyReport } from '../../types/monthly-report'
+import type { MonthlyReport, ReportPeriodType } from '../../types/monthly-report'
+
+interface DepartmentFilesPageProps {
+  /** Which reports are listed; the Periodic Reports tabs pass one each. */
+  periodType?: ReportPeriodType
+}
 
 /** College comes from the profile, so other departments never appear. */
-export function DepartmentFilesPage() {
+export function DepartmentFilesPage({ periodType = 'monthly' }: DepartmentFilesPageProps) {
   // Filters by upload month, not reporting month; only `scoped` (search) is used.
   const { scoped, search, setSearch, initialized, error, fetchReports } =
-    useMonthlyReportScope()
+    useMonthlyReportScope(periodType)
+  const noun = periodType === 'annual' ? 'annual' : 'monthly'
 
   const profileDepartment = useProfileStore((s) => s.profile?.department)
   const profileInitialized = useProfileStore((s) => s.initialized)
@@ -86,11 +92,11 @@ export function DepartmentFilesPage() {
   return (
     <ContentShell variant="full" className="flex h-full flex-col">
       <MonthlyReportToolbar
-        title="Monthly Report"
+        title={periodType === 'annual' ? 'Annual Report' : 'Monthly Report'}
         description={
           department
-            ? `${DEPARTMENT_LABELS[department]} — every monthly report uploaded for your department.`
-            : 'Monthly reports uploaded for your department.'
+            ? `${DEPARTMENT_LABELS[department]} — every ${noun} report uploaded for your department.`
+            : `${noun === 'annual' ? 'Annual' : 'Monthly'} reports uploaded for your department.`
         }
         noun="reports"
         search={search}

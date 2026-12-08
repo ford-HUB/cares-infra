@@ -18,6 +18,7 @@ import {
   REPORT_TRAIL_DOT_STYLES,
   REPORT_TRAIL_LABELS,
   formatReportPeriod,
+  hasReportFigures,
 } from '../../constants/monthly-report'
 import type { MonthlyReport, ReportDocument } from '../../types/monthly-report'
 import { UserAvatar } from '../portal/ui/user-avatar'
@@ -230,33 +231,36 @@ export function ReportReviewPanel({
           <p className="text-[12px] leading-5 text-gray-700">{report.summary}</p>
         </section>
 
-        <section>
-          <p className="mb-1.5 text-[10px] tracking-wider text-gray-500 uppercase">
-            Reported figures
-          </p>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-            <Metric
-              icon={CalendarDays}
-              label="Events"
-              value={formatNumber(report.metrics.events)}
-            />
-            <Metric
-              icon={Users}
-              label="Volunteers"
-              value={formatNumber(report.metrics.volunteers)}
-            />
-            <Metric
-              icon={Hourglass}
-              label="Service hours"
-              value={formatNumber(report.metrics.serviceHours)}
-            />
-            <Metric
-              icon={HeartHandshake}
-              label="Beneficiaries"
-              value={formatNumber(report.metrics.beneficiaries)}
-            />
-          </div>
-        </section>
+        {/* Only reports filed before the form stopped asking for figures have them. */}
+        {hasReportFigures(report.metrics) && (
+          <section>
+            <p className="mb-1.5 text-[10px] tracking-wider text-gray-500 uppercase">
+              Reported figures
+            </p>
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              <Metric
+                icon={CalendarDays}
+                label="Events"
+                value={formatNumber(report.metrics.events)}
+              />
+              <Metric
+                icon={Users}
+                label="Volunteers"
+                value={formatNumber(report.metrics.volunteers)}
+              />
+              <Metric
+                icon={Hourglass}
+                label="Service hours"
+                value={formatNumber(report.metrics.serviceHours)}
+              />
+              <Metric
+                icon={HeartHandshake}
+                label="Beneficiaries"
+                value={formatNumber(report.metrics.beneficiaries)}
+              />
+            </div>
+          </section>
+        )}
 
         <section>
           <p className="mb-1.5 text-[10px] tracking-wider text-gray-500 uppercase">

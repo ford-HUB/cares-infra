@@ -11,10 +11,12 @@ import {
   MonthlyReportTrailAction,
   NotificationCategory,
   NotificationTone,
+  ReportPeriodType,
   RoleType,
 } from '../../../infastructures/prisma/common/client';
 import { S3Service } from '../../../infastructures/s3/s3-service';
 import { NotificationScheduler } from '../../../schedulers/jobs/notification-scheduler';
+import { resolveDepartmentScope } from '../../../shared/constants/departments';
 import type { JwtPayload } from '../../../shared/types/jwt-payload';
 import type {
   CreateReportFolderDto,
@@ -80,6 +82,7 @@ export class MonthlyReportsSiteService {
     const { rows, total } = await this.repository.listReports({
       status: query.status,
       department: query.department,
+      periodType: query.period_type,
       period: query.period,
       limit: query.limit,
     });
@@ -97,25 +100,37 @@ export class MonthlyReportsSiteService {
       throw new NotFoundException('Signed-in account not found');
     }
 
-    const reference = await this.nextReference();
+    // Filed under the coordinator's own college; a department in the body is never trusted.
+    const profileDepartment = author.portal_department?.trim() ?? '';
+    const department = profileDepartment
+      ? resolveDepartmentScope(profileDepartment).code
+      : null;
+    if (!department) {
+      throw new BadRequestException(
+        'Your profile has no college that reports are filed under. Set your department in your profile, then upload again.',
+      );
+    }
+
+    const annual = data.period_type === ReportPeriodType.ANNUAL;
+    const reference = await this.nextReference(data.period_type);
     const report = await this.repository.createReport({
       reference,
       title: data.title,
       period: data.period,
-      department: data.department,
+      periodType: data.period_type,
+      department,
       summary: data.summary,
+      // No longer asked for on the form; older portals may still send them.
       metrics: {
-        events: data.metrics.events,
-        volunteers: data.metrics.volunteers,
-        serviceHours: data.metrics.service_hours,
-        beneficiaries: data.metrics.beneficiaries,
+        events: data.metrics?.events ?? 0,
+        volunteers: data.metrics?.volunteers ?? 0,
+        serviceHours: data.metrics?.service_hours ?? 0,
+        beneficiaries: data.metrics?.beneficiaries ?? 0,
       },
       submittedByUserId: caller.sub,
       submittedByName: `${author.firstname} ${author.lastname}`,
       submittedByEmail: author.accounts[0]?.email ?? '',
-      submittedByTitle:
-        author.portal_department?.trim() ||
-        `${data.department} Volunteer Coordinator`,
+      submittedByTitle: profileDepartment,
     });
 
     const stored: CreateReportDocumentInput[] = [];
@@ -137,13 +152,13 @@ export class MonthlyReportsSiteService {
 
     // Tells directors something landed in the queue.
     await this.notificationScheduler.publish({
-      title: `${report.department} ${data.period} report awaits your review`,
+      title: `${report.department} ${data.period} ${annual ? 'annual ' : ''}report awaits your review`,
       description: `${report.submitted_by_name} submitted "${data.title}" (${reference}) with ${
         stored.length
       } attachment${stored.length === 1 ? '' : 's'}.`,
       category: NotificationCategory.REPORT,
       tone: NotificationTone.ATTENTION,
-      href: '/admin/monthly-reports',
+      href: annual ? '/admin/annual-report' : '/admin/monthly-reports',
       roles: [RoleType.DIRECTOR],
       dedupeKey: `report-submitted:${report.monthly_report_id}`,
     });
@@ -183,11 +198,10 @@ export class MonthlyReportsSiteService {
     // Only the filer is affected.
     if (row.submitted_by_user_id) {
       const approved = decision.decision === MonthlyReportStatus.APPROVED;
+      const annual = row.period_type === ReportPeriodType.ANNUAL;
       const reviewerName = `${reviewer.firstname} ${reviewer.lastname}`.trim();
       await this.notificationScheduler.publish({
-        title: approved
-          ? `Your ${row.period} report was approved`
-          : `Your ${row.period} report was returned`,
+        title: `Your ${row.period} ${annual ? 'annual ' : ''}report was ${approved ? 'approved' : 'returned'}`,
         description: approved
           ? `${reviewerName} approved ${row.reference} with no changes requested.`
           : `${reviewerName} returned ${row.reference}${
@@ -195,7 +209,11 @@ export class MonthlyReportsSiteService {
             }`,
         category: NotificationCategory.REPORT,
         tone: approved ? NotificationTone.INFO : NotificationTone.ATTENTION,
-        href: approved ? '/admin/department-files' : '/admin/upload-report',
+        href: approved
+          ? annual
+            ? '/admin/annual-report'
+            : '/admin/department-files'
+          : '/admin/upload-report',
         userIds: [row.submitted_by_user_id],
         // Reports can be returned repeatedly; each decision notifies.
         dedupeKey: `report-decided:${row.monthly_report_id}:${row.updatedAt.getTime()}`,
@@ -288,11 +306,15 @@ export class MonthlyReportsSiteService {
     };
   }
 
-  /** `MR-2026-014`; read-then-write so it restarts yearly. */
-  private async nextReference(): Promise<string> {
+  /** `MR-2026-014` for monthly, `AR-2026-003` for annual; read-then-write so each restarts yearly. */
+  private async nextReference(periodType: ReportPeriodType): Promise<string> {
+    const prefix = periodType === ReportPeriodType.ANNUAL ? 'AR' : 'MR';
     const year = new Date().getFullYear();
-    const highest = await this.repository.highestReferenceSequence(year);
-    return `MR-${year}-${String(highest + 1).padStart(3, '0')}`;
+    const highest = await this.repository.highestReferenceSequence(
+      prefix,
+      year,
+    );
+    return `${prefix}-${year}-${String(highest + 1).padStart(3, '0')}`;
   }
 
   private async storeDocument(
@@ -397,6 +419,7 @@ export function toMonthlyReport(row: MonthlyReportRow): MonthlyReportDto {
     reference: row.reference,
     title: row.title,
     period: row.period,
+    period_type: row.period_type,
     department: row.department,
     status: row.status,
     summary: row.summary,

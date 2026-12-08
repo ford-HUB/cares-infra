@@ -800,6 +800,13 @@ export type EnumCertificateDeploymentStatusWithAggregatesFilter<$PrismaModel = n
   _max?: Prisma.NestedEnumCertificateDeploymentStatusFilter<$PrismaModel>
 }
 
+export type EnumReportPeriodTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.ReportPeriodType | Prisma.EnumReportPeriodTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.ReportPeriodType[] | Prisma.ListEnumReportPeriodTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ReportPeriodType[] | Prisma.ListEnumReportPeriodTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumReportPeriodTypeFilter<$PrismaModel> | $Enums.ReportPeriodType
+}
+
 export type EnumReportDepartmentFilter<$PrismaModel = never> = {
   equals?: $Enums.ReportDepartment | Prisma.EnumReportDepartmentFieldRefInput<$PrismaModel>
   in?: $Enums.ReportDepartment[] | Prisma.ListEnumReportDepartmentFieldRefInput<$PrismaModel>
@@ -812,6 +819,16 @@ export type EnumMonthlyReportStatusFilter<$PrismaModel = never> = {
   in?: $Enums.MonthlyReportStatus[] | Prisma.ListEnumMonthlyReportStatusFieldRefInput<$PrismaModel>
   notIn?: $Enums.MonthlyReportStatus[] | Prisma.ListEnumMonthlyReportStatusFieldRefInput<$PrismaModel>
   not?: Prisma.NestedEnumMonthlyReportStatusFilter<$PrismaModel> | $Enums.MonthlyReportStatus
+}
+
+export type EnumReportPeriodTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ReportPeriodType | Prisma.EnumReportPeriodTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.ReportPeriodType[] | Prisma.ListEnumReportPeriodTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ReportPeriodType[] | Prisma.ListEnumReportPeriodTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumReportPeriodTypeWithAggregatesFilter<$PrismaModel> | $Enums.ReportPeriodType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumReportPeriodTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumReportPeriodTypeFilter<$PrismaModel>
 }
 
 export type EnumReportDepartmentWithAggregatesFilter<$PrismaModel = never> = {
@@ -2016,6 +2033,13 @@ export type NestedEnumCertificateDeploymentStatusWithAggregatesFilter<$PrismaMod
   _max?: Prisma.NestedEnumCertificateDeploymentStatusFilter<$PrismaModel>
 }
 
+export type NestedEnumReportPeriodTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.ReportPeriodType | Prisma.EnumReportPeriodTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.ReportPeriodType[] | Prisma.ListEnumReportPeriodTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ReportPeriodType[] | Prisma.ListEnumReportPeriodTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumReportPeriodTypeFilter<$PrismaModel> | $Enums.ReportPeriodType
+}
+
 export type NestedEnumReportDepartmentFilter<$PrismaModel = never> = {
   equals?: $Enums.ReportDepartment | Prisma.EnumReportDepartmentFieldRefInput<$PrismaModel>
   in?: $Enums.ReportDepartment[] | Prisma.ListEnumReportDepartmentFieldRefInput<$PrismaModel>
@@ -2028,6 +2052,16 @@ export type NestedEnumMonthlyReportStatusFilter<$PrismaModel = never> = {
   in?: $Enums.MonthlyReportStatus[] | Prisma.ListEnumMonthlyReportStatusFieldRefInput<$PrismaModel>
   notIn?: $Enums.MonthlyReportStatus[] | Prisma.ListEnumMonthlyReportStatusFieldRefInput<$PrismaModel>
   not?: Prisma.NestedEnumMonthlyReportStatusFilter<$PrismaModel> | $Enums.MonthlyReportStatus
+}
+
+export type NestedEnumReportPeriodTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ReportPeriodType | Prisma.EnumReportPeriodTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.ReportPeriodType[] | Prisma.ListEnumReportPeriodTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ReportPeriodType[] | Prisma.ListEnumReportPeriodTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumReportPeriodTypeWithAggregatesFilter<$PrismaModel> | $Enums.ReportPeriodType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumReportPeriodTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumReportPeriodTypeFilter<$PrismaModel>
 }
 
 export type NestedEnumReportDepartmentWithAggregatesFilter<$PrismaModel = never> = {

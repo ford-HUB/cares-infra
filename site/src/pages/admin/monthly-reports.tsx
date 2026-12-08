@@ -12,7 +12,21 @@ import type {
   LibraryFolder,
   MonthlyReport,
   ReportMetrics,
+  ReportPeriodType,
 } from '../../types/monthly-report'
+
+const LIBRARY_COPY: Record<ReportPeriodType, { title: string; description: string }> = {
+  monthly: {
+    title: 'Monthly Report',
+    description:
+      'Approved reports, filed under their college. Add folders of your own for anything you need to pull together.',
+  },
+  annual: {
+    title: 'Annual Report',
+    description:
+      'Approved annual reports, filed under their college. Add folders of your own for anything you need to pull together.',
+  },
+}
 
 function sumMetrics(reports: MonthlyReport[]): ReportMetrics {
   return reports.reduce<ReportMetrics>(
@@ -26,7 +40,13 @@ function sumMetrics(reports: MonthlyReport[]): ReportMetrics {
   )
 }
 
-export function MonthlyReportsPage() {
+interface MonthlyReportsPageProps {
+  /** Which reports the library holds; the Periodic Reports tabs pass one each. */
+  periodType?: ReportPeriodType
+}
+
+/** The director's library of approved reports, monthly or annual. */
+export function MonthlyReportsPage({ periodType = 'monthly' }: MonthlyReportsPageProps) {
   const {
     reports,
     scoped,
@@ -38,7 +58,7 @@ export function MonthlyReportsPage() {
     initialized,
     error,
     fetchReports,
-  } = useMonthlyReportScope()
+  } = useMonthlyReportScope(periodType)
 
   const folders = useMonthlyReportStore((s) => s.folders)
   const createFolder = useMonthlyReportStore((s) => s.createFolder)
@@ -95,8 +115,8 @@ export function MonthlyReportsPage() {
   return (
     <ContentShell variant="full" className="flex h-full flex-col">
       <MonthlyReportToolbar
-        title="Monthly Report"
-        description="Approved reports, filed under their college. Add folders of your own for anything you need to pull together."
+        title={LIBRARY_COPY[periodType].title}
+        description={LIBRARY_COPY[periodType].description}
         noun="approved"
         search={search}
         period={period}

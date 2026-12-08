@@ -5348,6 +5348,7 @@ export const MonthlyReportScalarFieldEnum = {
   reference: 'reference',
   title: 'title',
   period: 'period',
+  period_type: 'period_type',
   department: 'department',
   status: 'status',
   summary: 'summary',
@@ -6258,6 +6259,20 @@ export type EnumCertificateDeploymentStatusFieldRefInput<$PrismaModel> = FieldRe
  * Reference to a field of type 'CertificateDeploymentStatus[]'
  */
 export type ListEnumCertificateDeploymentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CertificateDeploymentStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ReportPeriodType'
+ */
+export type EnumReportPeriodTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportPeriodType'>
+    
+
+
+/**
+ * Reference to a field of type 'ReportPeriodType[]'
+ */
+export type ListEnumReportPeriodTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportPeriodType[]'>
     
 
 

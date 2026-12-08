@@ -5,6 +5,7 @@ import type {
   ReportDocument,
   ReportDocumentKind,
   ReportFolder,
+  ReportPeriodType,
   ReportTrailAction,
 } from '../types/monthly-report'
 import { apiClient } from './api-client'
@@ -14,6 +15,7 @@ interface MonthlyReportApiResponse {
   reference: string
   title: string
   period: string
+  period_type: 'MONTHLY' | 'ANNUAL'
   department: ReportDepartment
   status: 'UNDER_REVIEW' | 'APPROVED' | 'RETURNED'
   summary: string
@@ -108,6 +110,7 @@ function mapReport(data: MonthlyReportApiResponse): MonthlyReport {
     reference: data.reference,
     title: data.title,
     period: data.period,
+    periodType: data.period_type === 'ANNUAL' ? 'annual' : 'monthly',
     department: data.department,
     status: STATUSES[data.status],
     submittedBy: {
@@ -162,17 +165,12 @@ export interface MonthlyReportAttachment {
   content: string
 }
 
+/** The college is the coordinator's own, set by the server; figures are no longer asked for. */
 export interface MonthlyReportSubmission {
   title: string
+  periodType: ReportPeriodType
   period: string
-  department: ReportDepartment
   summary: string
-  metrics: {
-    events: number
-    volunteers: number
-    serviceHours: number
-    beneficiaries: number
-  }
   documents: MonthlyReportAttachment[]
 }
 
@@ -185,15 +183,9 @@ export async function submitMonthlyReport(
     data: MonthlyReportApiResponse
   }>('/api/v1/monthly-reports', {
     title: submission.title.trim(),
+    period_type: submission.periodType === 'annual' ? 'ANNUAL' : 'MONTHLY',
     period: submission.period,
-    department: submission.department,
     summary: submission.summary.trim(),
-    metrics: {
-      events: submission.metrics.events,
-      volunteers: submission.metrics.volunteers,
-      service_hours: submission.metrics.serviceHours,
-      beneficiaries: submission.metrics.beneficiaries,
-    },
     documents: submission.documents.map((document) => ({
       file_name: document.fileName,
       content: document.content,

@@ -5,13 +5,15 @@ import {
   type MonthlyReportStatus,
   type MonthlyReportTrailAction,
   type ReportDepartment,
+  type ReportPeriodType,
 } from '../../../infastructures/prisma/common/client';
 import { PrismaService } from '../../../infastructures/prisma/prisma-service';
 
 export interface ListMonthlyReportsInput {
   status: MonthlyReportStatus | 'all';
   department: ReportDepartment | 'all';
-  /** `YYYY-MM`, or `all`. */
+  periodType: ReportPeriodType | 'all';
+  /** `YYYY-MM`, `YYYY`, or `all`. */
   period: string;
   limit: number;
 }
@@ -20,6 +22,7 @@ export interface CreateMonthlyReportInput {
   reference: string;
   title: string;
   period: string;
+  periodType: ReportPeriodType;
   department: ReportDepartment;
   summary: string;
   metrics: {
@@ -78,6 +81,7 @@ export class MonthlyReportsRepository {
     const where: Prisma.MonthlyReportWhereInput = {
       ...(input.status === 'all' ? {} : { status: input.status }),
       ...(input.department === 'all' ? {} : { department: input.department }),
+      ...(input.periodType === 'all' ? {} : { period_type: input.periodType }),
       ...(input.period === 'all' ? {} : { period: input.period }),
     };
 
@@ -111,10 +115,13 @@ export class MonthlyReportsRepository {
     });
   }
 
-  /** `MR-2026-014`: sequence restarts yearly. */
-  async highestReferenceSequence(year: number): Promise<number> {
+  /** `MR-2026-014` (or `AR-` for annual): each prefix's sequence restarts yearly. */
+  async highestReferenceSequence(
+    prefix: string,
+    year: number,
+  ): Promise<number> {
     const latest = await this.prisma.monthlyReport.findFirst({
-      where: { reference: { startsWith: `MR-${year}-` } },
+      where: { reference: { startsWith: `${prefix}-${year}-` } },
       orderBy: { reference: 'desc' },
       select: { reference: true },
     });
@@ -134,6 +141,7 @@ export class MonthlyReportsRepository {
         reference: input.reference,
         title: input.title,
         period: input.period,
+        period_type: input.periodType,
         department: input.department,
         summary: input.summary,
         metric_events: input.metrics.events,

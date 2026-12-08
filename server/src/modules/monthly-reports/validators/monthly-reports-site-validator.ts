@@ -4,6 +4,7 @@ import {
   MonthlyReportStatus,
   MonthlyReportTrailAction,
   ReportDepartment,
+  ReportPeriodType,
 } from '../../../infastructures/prisma/common/client';
 
 /** Filtered client-side, so capped rather than paged. */
@@ -14,6 +15,11 @@ export const MONTHLY_REPORTS_MAX_LIMIT = 500;
 export const ReportPeriodSchema = z
   .string()
   .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'A reporting period reads as YYYY-MM');
+
+/** e.g. `2026`: an annual report's period. */
+export const AnnualReportPeriodSchema = z
+  .string()
+  .regex(/^\d{4}$/, 'An annual period reads as YYYY');
 
 export const MonthlyReportIdParamSchema = z.uuid(
   'A valid monthly report id is required',
@@ -33,7 +39,12 @@ export const ListMonthlyReportsQuerySchema = z
     department: z
       .union([z.literal('all'), z.enum(ReportDepartment)])
       .default('all'),
-    period: z.union([z.literal('all'), ReportPeriodSchema]).default('all'),
+    period_type: z
+      .union([z.literal('all'), z.enum(ReportPeriodType)])
+      .default('all'),
+    period: z
+      .union([z.literal('all'), ReportPeriodSchema, AnnualReportPeriodSchema])
+      .default('all'),
     limit: z.coerce
       .number()
       .int()
@@ -60,16 +71,36 @@ export const SubmitReportDocumentSchema = z
   })
   .strict();
 
+/**
+ * `period` is `YYYY-MM` for a monthly report and `YYYY` for an annual one.
+ * The college is the coordinator's own (from their profile), so `department`
+ * is ignored; it and `metrics` are still accepted from older portals.
+ */
 export const SubmitMonthlyReportSchema = z
   .object({
     title: z.string().trim().min(1).max(200),
-    period: ReportPeriodSchema,
-    department: z.enum(ReportDepartment),
+    period_type: z.enum(ReportPeriodType).default(ReportPeriodType.MONTHLY),
+    period: z.string(),
+    department: z.enum(ReportDepartment).optional(),
     summary: z.string().trim().min(1).max(4000),
-    metrics: ReportMetricsSchema,
+    metrics: ReportMetricsSchema.optional(),
     documents: z.array(SubmitReportDocumentSchema).min(1).max(10),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    const schema =
+      value.period_type === ReportPeriodType.ANNUAL
+        ? AnnualReportPeriodSchema
+        : ReportPeriodSchema;
+    const parsed = schema.safeParse(value.period);
+    if (!parsed.success) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['period'],
+        message: parsed.error.issues[0]?.message ?? 'Invalid period',
+      });
+    }
+  });
 
 /** Returns require a note; approval notes are optional. */
 export const DecideMonthlyReportSchema = z
@@ -123,6 +154,7 @@ export const MonthlyReportSchema = z.object({
   reference: z.string(),
   title: z.string(),
   period: z.string(),
+  period_type: z.enum(ReportPeriodType),
   department: z.enum(ReportDepartment),
   status: z.enum(MonthlyReportStatus),
   summary: z.string(),

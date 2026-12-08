@@ -4,10 +4,21 @@ import {
   type PeriodFilter,
 } from '../constants/monthly-report'
 import { useMonthlyReportStore } from '../store/monthly-report-store'
+import type { ReportPeriodType } from '../types/monthly-report'
 
-/** Shared store keeps queue and library in step without refetching. */
-export function useMonthlyReportScope() {
-  const reports = useMonthlyReportStore((s) => s.reports)
+/**
+ * Shared store keeps queue and library in step without refetching. With a
+ * `periodType`, only monthly or only annual reports are in scope.
+ */
+export function useMonthlyReportScope(periodType?: ReportPeriodType) {
+  const allReports = useMonthlyReportStore((s) => s.reports)
+  const reports = useMemo(
+    () =>
+      periodType
+        ? allReports.filter((report) => report.periodType === periodType)
+        : allReports,
+    [allReports, periodType],
+  )
   const loading = useMonthlyReportStore((s) => s.loading)
   const initialized = useMonthlyReportStore((s) => s.initialized)
   const error = useMonthlyReportStore((s) => s.error)
