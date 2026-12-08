@@ -1,8 +1,9 @@
-import type { RouteObject } from 'react-router-dom'
+import { Navigate, type RouteObject } from 'react-router-dom'
 import type { PortalRole } from '../types/portal-roles'
 import { AdminPortalLayout } from '../components/portal/admin-portal-layout'
 import { ProtectedPortal } from '../components/portal/protected-portal'
 import { PORTAL_ROLES } from '../constants/auth'
+import { periodicReportsPath } from '../constants/periodic-reports'
 import { PORTAL_PERMISSION as P } from '../constants/portal-permissions'
 import { AdminDashboard } from '../pages/admin/admin-dashboard'
 import { StatisticsPage } from '../pages/admin/statistics'
@@ -25,14 +26,12 @@ import { LoginActivityPage } from '../pages/admin/login-activity'
 import { MailInboxPage } from '../pages/admin/mail-inbox'
 import { MaintenancePage } from '../pages/admin/maintenance'
 import { ManageUsersPage } from '../pages/admin/manage-users'
-import { MonthlyReportsPage } from '../pages/admin/monthly-reports'
-import { AnnualReportPage } from '../pages/admin/annual-report'
+import { PeriodicReportsPage } from '../pages/admin/periodic-reports'
 import { PaymentSettingsPage } from '../pages/admin/payment-settings'
 import { NeedsClustersPage } from '../pages/admin/needs-clusters'
 import { QueueReviewerPage } from '../pages/admin/queue-reviewer'
 import { RankingCustomizationPage } from '../pages/admin/ranking-customization'
 import { UploadReportPage } from '../pages/admin/upload-report'
-import { DepartmentFilesPage } from '../pages/admin/department-files'
 import { RankingsPage } from '../pages/admin/rankings'
 import { ResidentialNeedsPage } from '../pages/admin/residential-needs'
 import { SecurityPoliciesPage } from '../pages/admin/security-policies'
@@ -152,19 +151,34 @@ export const adminRoutes: RouteObject[] = [
             ],
           },
           {
-            element: gated(P.REPORTS_VIEW, ['director']),
-            children: [{ path: 'monthly-reports', element: <MonthlyReportsPage /> }],
+            // Monthly and Annual tabs. The annual report is a generated read-out; it never goes through the queue.
+            element: gated(P.REPORTS_VIEW, OPERATIONS_ROLES),
+            children: [
+              { path: 'periodic-reports', element: <PeriodicReportsPage /> },
+              {
+                path: 'annual-report',
+                element: <Navigate to={periodicReportsPath('annual')} replace />,
+              },
+            ],
           },
           {
-            // Generated read-out; never goes through the report queue.
-            element: gated(P.REPORTS_VIEW, OPERATIONS_ROLES),
-            children: [{ path: 'annual-report', element: <AnnualReportPage /> }],
+            // Old links (bookmarks, notifications) land on the Monthly tab, under the same role gates.
+            element: gated(P.REPORTS_VIEW, ['director']),
+            children: [
+              {
+                path: 'monthly-reports',
+                element: <Navigate to={periodicReportsPath('monthly')} replace />,
+              },
+            ],
           },
           {
             element: gated(P.REPORTS_VIEW, ['coordinator']),
             children: [
               { path: 'upload-report', element: <UploadReportPage /> },
-              { path: 'department-files', element: <DepartmentFilesPage /> },
+              {
+                path: 'department-files',
+                element: <Navigate to={periodicReportsPath('monthly')} replace />,
+              },
             ],
           },
           {

@@ -67,12 +67,19 @@ export function isNetworkFailure(error: unknown): boolean {
   return isAxiosError(error) && !error.response && error.code !== 'ERR_CANCELED'
 }
 
-/** Liveness ping against `/api/health`; false when the server cannot be reached. */
+/** A proxy in front of the app (Railway's edge) answers these when the app itself is down. */
+const GATEWAY_DOWN_STATUSES = new Set([502, 503, 504])
+
+/**
+ * Liveness ping against `/api/health`; false when the server cannot be reached,
+ * including when only its proxy answers, with a 502/503/504.
+ */
 export async function pingServer(): Promise<boolean> {
   try {
     await apiClient.get(HEALTH_PATH, { timeout: PING_TIMEOUT_MS })
     return true
   } catch (error) {
+    if (isAxiosError(error) && GATEWAY_DOWN_STATUSES.has(error.response?.status ?? 0)) return false
     return !isNetworkFailure(error)
   }
 }

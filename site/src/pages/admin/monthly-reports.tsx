@@ -11,34 +11,39 @@ import { useMonthlyReportStore } from '../../store/monthly-report-store'
 import type {
   LibraryFolder,
   MonthlyReport,
-  ReportMetrics,
+  ReportPeriodType,
 } from '../../types/monthly-report'
 
-function sumMetrics(reports: MonthlyReport[]): ReportMetrics {
-  return reports.reduce<ReportMetrics>(
-    (total, report) => ({
-      events: total.events + report.metrics.events,
-      volunteers: total.volunteers + report.metrics.volunteers,
-      serviceHours: total.serviceHours + report.metrics.serviceHours,
-      beneficiaries: total.beneficiaries + report.metrics.beneficiaries,
-    }),
-    { events: 0, volunteers: 0, serviceHours: 0, beneficiaries: 0 },
-  )
+const LIBRARY_COPY: Record<ReportPeriodType, { title: string; description: string }> = {
+  monthly: {
+    title: 'Monthly Report',
+    description:
+      'Approved reports, filed under their college. Add folders of your own for anything you need to pull together.',
+  },
+  annual: {
+    title: 'Annual Report',
+    description:
+      'Approved annual reports, filed under their college. Add folders of your own for anything you need to pull together.',
+  },
 }
 
-export function MonthlyReportsPage() {
+interface MonthlyReportsPageProps {
+  /** Which reports the library holds; the Periodic Reports tabs pass one each. */
+  periodType?: ReportPeriodType
+}
+
+/** The director's library of approved reports, monthly or annual. */
+export function MonthlyReportsPage({ periodType = 'monthly' }: MonthlyReportsPageProps) {
   const {
     reports,
     scoped,
     periods,
     period,
     setPeriod,
-    search,
-    setSearch,
     initialized,
     error,
     fetchReports,
-  } = useMonthlyReportScope()
+  } = useMonthlyReportScope(periodType)
 
   const folders = useMonthlyReportStore((s) => s.folders)
   const createFolder = useMonthlyReportStore((s) => s.createFolder)
@@ -59,8 +64,6 @@ export function MonthlyReportsPage() {
         .sort((a, b) => b.period.localeCompare(a.period)),
     [scoped],
   )
-
-  const totals = useMemo(() => sumMetrics(approved), [approved])
 
   const runMutation = async (action: () => Promise<void>, message: string) => {
     setSaving(true)
@@ -95,16 +98,14 @@ export function MonthlyReportsPage() {
   return (
     <ContentShell variant="full" className="flex h-full flex-col">
       <MonthlyReportToolbar
-        title="Monthly Report"
-        description="Approved reports, filed under their college. Add folders of your own for anything you need to pull together."
+        title={LIBRARY_COPY[periodType].title}
+        description={LIBRARY_COPY[periodType].description}
         noun="approved"
-        search={search}
         period={period}
         periods={periods}
         shown={approved.length}
         total={reports.filter((report) => report.status === 'approved').length}
         initialized={initialized}
-        onSearchChange={setSearch}
         onPeriodChange={setPeriod}
       />
 
@@ -113,7 +114,6 @@ export function MonthlyReportsPage() {
       <ReportLibrary
         reports={approved}
         folders={folders}
-        totals={totals}
         period={period === PERIOD_FILTER_ALL ? null : period}
         initialized={initialized}
         saving={saving}

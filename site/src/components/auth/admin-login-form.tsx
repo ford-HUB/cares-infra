@@ -20,7 +20,6 @@ interface AdminLoginFormProps {
   onDismissSessionEndedNotice: () => void
   /** The server ping got no answer. */
   offline: boolean
-  onRetryConnection: () => void
 }
 
 const INPUT_CLASS =
@@ -44,7 +43,6 @@ export function AdminLoginForm({
   sessionEndedNotice,
   onDismissSessionEndedNotice,
   offline,
-  onRetryConnection,
 }: AdminLoginFormProps) {
   const [forgotOpen, setForgotOpen] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -62,7 +60,7 @@ export function AdminLoginForm({
           dividerLabel="Portal sign-in"
         />
 
-        {offline && <ConnectionNotice onRetry={onRetryConnection} />}
+        {offline && <ConnectionNotice />}
 
         {sessionEndedNotice && (
           <SessionEndedNotice

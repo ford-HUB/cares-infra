@@ -37,6 +37,8 @@ export const ADMIN_SYSTEM_DIAGNOSTICS_PATH = '/admin/system-diagnostics'
 export const ADMIN_MAINTENANCE_PATH = '/admin/maintenance'
 export const ADMIN_UPLOAD_REPORT_PATH = '/admin/upload-report'
 export const ADMIN_DEPARTMENT_FILES_PATH = '/admin/department-files'
+/** Monthly and annual reports, one tab each; see `periodicReportsPath`. */
+export const ADMIN_PERIODIC_REPORTS_PATH = '/admin/periodic-reports'
 export const ADMIN_RESIDENTIAL_NEEDS_PATH = '/admin/residential-needs'
 export const ADMIN_NEEDS_CLUSTERS_PATH = '/admin/residential-needs/clusters'
 export const ADMIN_PAYMENT_SETTINGS_PATH = '/admin/payments'

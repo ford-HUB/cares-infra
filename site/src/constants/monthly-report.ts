@@ -3,6 +3,8 @@ import type {
   MonthlyReportStatus,
   ReportDepartment,
   ReportDocumentKind,
+  ReportMetrics,
+  ReportPeriodType,
   ReportTrailAction,
 } from '../types/monthly-report'
 
@@ -117,13 +119,53 @@ export const DOCUMENT_KIND_STYLES: Record<ReportDocumentKind, string> = {
 /** Office files download instead. */
 export const PREVIEWABLE_DOCUMENT_KINDS: ReportDocumentKind[] = ['pdf', 'image']
 
-/** `2026-08` -> `August 2026`. */
+/**
+ * Open parameters for the browser's PDF viewer, read from the URL fragment
+ * (also on a `blob:` URL): side panel closed and the page fitted to the width,
+ * so it fills the preview without a cut-off edge or a sideways scroll.
+ * `navpanes` / `view` are Chrome and Edge's; `pagemode` / `zoom=page-width`
+ * are Firefox's. Each browser ignores the others'. The toolbar stays.
+ */
+export const PDF_PREVIEW_OPEN_PARAMS = '#toolbar=1&navpanes=0&view=FitH&pagemode=none&zoom=page-width'
+
+/** An annual report's period is just the year, `2026`. */
+const ANNUAL_PERIOD_PATTERN = /^\d{4}$/
+
+/** `2026-08` -> `August 2026`; an annual `2026` -> `Year 2026`. */
 export function formatReportPeriod(period: string): string {
+  if (ANNUAL_PERIOD_PATTERN.test(period)) return `Year ${period}`
   return dayjs(`${period}-01`).format('MMMM YYYY')
 }
 
 export function formatReportPeriodShort(period: string): string {
+  if (ANNUAL_PERIOD_PATTERN.test(period)) return `Year ${period}`
   return dayjs(`${period}-01`).format('MMM YYYY')
+}
+
+export const REPORT_PERIOD_TYPE_ORDER: ReportPeriodType[] = ['monthly', 'annual']
+
+export const REPORT_PERIOD_TYPE_LABELS: Record<ReportPeriodType, string> = {
+  monthly: 'Monthly',
+  annual: 'Annual',
+}
+
+/** Years a coordinator can file an annual report for: this year and the few before. */
+export const ANNUAL_REPORT_YEARS_BACK = 4
+
+export function annualReportYears(today = dayjs()): string[] {
+  return Array.from({ length: ANNUAL_REPORT_YEARS_BACK + 1 }, (_, index) =>
+    String(today.year() - index),
+  )
+}
+
+/** Reports filed before the figures were dropped from the form still carry them. */
+export function hasReportFigures(metrics: ReportMetrics): boolean {
+  return (
+    metrics.events > 0 ||
+    metrics.volunteers > 0 ||
+    metrics.serviceHours > 0 ||
+    metrics.beneficiaries > 0
+  )
 }
 
 export const PERIOD_FILTER_ALL = 'all' as const

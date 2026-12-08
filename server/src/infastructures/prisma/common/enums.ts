@@ -339,6 +339,14 @@ export const MonthlyReportStatus = {
 export type MonthlyReportStatus = (typeof MonthlyReportStatus)[keyof typeof MonthlyReportStatus]
 
 
+export const ReportPeriodType = {
+  MONTHLY: 'MONTHLY',
+  ANNUAL: 'ANNUAL'
+} as const
+
+export type ReportPeriodType = (typeof ReportPeriodType)[keyof typeof ReportPeriodType]
+
+
 export const ReportDepartment = {
   CCS: 'CCS',
   CBA: 'CBA',

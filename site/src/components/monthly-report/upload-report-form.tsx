@@ -1,11 +1,15 @@
-import { ArrowLeft, ArrowRight, Check, Send } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, Check, Lock, Send } from 'lucide-react'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 import {
   DEPARTMENT_LABELS,
-  DEPARTMENT_ORDER,
+  REPORT_PERIOD_TYPE_LABELS,
+  REPORT_PERIOD_TYPE_ORDER,
   REPORT_SUMMARY_MAX_LENGTH,
   UPLOAD_REPORT_STEPS,
+  annualReportYears,
 } from '../../constants/monthly-report'
+import type { ReportPeriodType } from '../../types/monthly-report'
 import type { useUploadReportForm } from '../../hooks/use-upload-report-form'
 import { UploadFilesStep } from './ui/upload-files-step'
 
@@ -13,13 +17,6 @@ type UploadReportFormProps = ReturnType<typeof useUploadReportForm>
 
 const inputClass =
   'h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800 focus:border-transparent focus:ring-2 focus:ring-[var(--cares-primary)] focus:outline-none disabled:bg-gray-50'
-
-const METRIC_FIELDS = [
-  { key: 'events', label: 'Events held' },
-  { key: 'volunteers', label: 'Volunteers' },
-  { key: 'serviceHours', label: 'Service hours' },
-  { key: 'beneficiaries', label: 'Beneficiaries' },
-] as const
 
 function Field({
   label,
@@ -53,6 +50,9 @@ const primaryButtonClass =
 /** Details are validated before the upload step, and files are read as picked, so Submit is one press. */
 export function UploadReportForm({
   form,
+  department,
+  profileDepartment,
+  profileInitialized,
   step,
   attachments,
   submitting,
@@ -65,6 +65,16 @@ export function UploadReportForm({
 }: UploadReportFormProps) {
   const { errors } = form.formState
   const summary = form.watch('summary')
+  const periodType = form.watch('periodType')
+  const annual = periodType === 'annual'
+
+  const changePeriodType = (next: ReportPeriodType) => {
+    if (next === periodType) return
+    form.setValue('periodType', next)
+    // A month and a year are different shapes; start the new one empty.
+    form.setValue('period', '')
+    form.clearErrors('period')
+  }
   const stepIndex = UPLOAD_REPORT_STEPS.findIndex((one) => one.key === step)
 
   return (
@@ -112,60 +122,87 @@ export function UploadReportForm({
             corrected copy as a new report.
           </p>
 
+          {profileInitialized && !department && (
+            <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
+              <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+              {profileDepartment
+                ? `Your profile's department (${profileDepartment}) is not a college that reports are filed under. Ask a director to correct it, then upload.`
+                : 'No department is set on your profile yet. Set it in your profile, then upload.'}
+            </p>
+          )}
+
+          <div>
+            <span className="mb-1 block text-[12px] font-medium text-gray-700">Report type</span>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              value={periodType}
+              onValueChange={(value) => value && changePeriodType(value as ReportPeriodType)}
+              disabled={submitting}
+              aria-label="Report type"
+            >
+              {REPORT_PERIOD_TYPE_ORDER.map((type) => (
+                <ToggleGroupItem key={type} value={type}>
+                  {REPORT_PERIOD_TYPE_LABELS[type]}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+
           <Field label="Report title" error={errors.title?.message}>
             <input
               {...form.register('title')}
               disabled={submitting}
-              placeholder="e.g. CCS Community Extension — Monthly Report"
+              placeholder={`e.g. CCS Community Extension — ${annual ? 'Annual' : 'Monthly'} Report`}
               className={inputClass}
             />
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Reporting month" error={errors.period?.message}>
-              <input
-                {...form.register('period')}
-                type="month"
-                disabled={submitting}
-                className={inputClass}
-              />
-            </Field>
+            {annual ? (
+              <Field label="Reporting year" error={errors.period?.message}>
+                <select
+                  {...form.register('period')}
+                  disabled={submitting}
+                  className={inputClass}
+                >
+                  <option value="">Pick the year</option>
+                  {annualReportYears().map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : (
+              <Field label="Reporting month" error={errors.period?.message}>
+                <input
+                  {...form.register('period')}
+                  type="month"
+                  disabled={submitting}
+                  className={inputClass}
+                />
+              </Field>
+            )}
 
-            <Field label="Department" error={errors.department?.message}>
-              <select
-                {...form.register('department')}
-                disabled={submitting}
-                className={inputClass}
+            {/* Read-only: the report always files under the coordinator's own college. */}
+            <Field label="Department" hint="From your profile">
+              <div
+                aria-readonly="true"
+                className={cn(inputClass, 'flex items-center gap-2 bg-gray-50 text-gray-700')}
               >
-                {DEPARTMENT_ORDER.map((department) => (
-                  <option key={department} value={department}>
-                    {department} — {DEPARTMENT_LABELS[department]}
-                  </option>
-                ))}
-              </select>
+                <Lock aria-hidden className="h-3.5 w-3.5 shrink-0 text-gray-400" />
+                <span className="truncate">
+                  {department
+                    ? `${department} — ${DEPARTMENT_LABELS[department]}`
+                    : profileInitialized
+                      ? 'Not set'
+                      : 'Loading…'}
+                </span>
+              </div>
             </Field>
           </div>
-
-          <fieldset>
-            <legend className="mb-1.5 text-[12px] font-medium text-gray-700">
-              Figures for the month
-            </legend>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {METRIC_FIELDS.map(({ key, label }) => (
-                <Field key={key} label={label} error={errors.metrics?.[key]?.message}>
-                  <input
-                    {...form.register(`metrics.${key}`, { valueAsNumber: true })}
-                    type="number"
-                    min={0}
-                    step={1}
-                    inputMode="numeric"
-                    disabled={submitting}
-                    className={cn(inputClass, 'tabular-nums')}
-                  />
-                </Field>
-              ))}
-            </div>
-          </fieldset>
 
           <Field
             label="Description"
@@ -177,7 +214,7 @@ export function UploadReportForm({
               rows={6}
               maxLength={REPORT_SUMMARY_MAX_LENGTH}
               disabled={submitting}
-              placeholder="What the department ran this month, who took part, and anything the director should know before reading the files."
+              placeholder={`What the department ran this ${annual ? 'year' : 'month'}, who took part, and anything the director should know before reading the files.`}
               className={cn(inputClass, 'h-auto resize-y py-2 leading-relaxed')}
             />
           </Field>
@@ -201,7 +238,7 @@ export function UploadReportForm({
             </p>
             <button
               type="button"
-              disabled={submitting}
+              disabled={submitting || !department}
               onClick={() => void goToFiles()}
               className={primaryButtonClass}
             >

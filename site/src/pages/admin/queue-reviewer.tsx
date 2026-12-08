@@ -7,9 +7,11 @@ import { ReportReviewPanel } from '../../components/monthly-report/report-review
 import { ReportSubmissionList } from '../../components/monthly-report/report-submission-list'
 import { DocumentPreviewModal } from '../../components/monthly-report/ui/document-preview-modal'
 import { MonthlyReportPipelineSkeleton } from '../../components/monthly-report/ui/monthly-report-pipeline-skeleton'
+import { DepartmentFilterDialog } from '../../components/monthly-report/ui/department-filter-dialog'
 import { ReportFetchError } from '../../components/monthly-report/ui/report-fetch-error'
 import { ReviewDecisionModal } from '../../components/monthly-report/ui/review-decision-modal'
 import {
+  DEPARTMENT_ORDER,
   PERIOD_FILTER_ALL,
   REPORT_STATUS_FILTER_ALL,
   REPORT_STATUS_RANK,
@@ -19,7 +21,7 @@ import { PORTAL_PERMISSION } from '../../constants/portal-permissions'
 import { useMonthlyReportScope } from '../../hooks/use-monthly-report-scope'
 import { usePermission, useSuspension } from '../../store/auth-store'
 import { useMonthlyReportStore } from '../../store/monthly-report-store'
-import type { MonthlyReportCounts } from '../../types/monthly-report'
+import type { MonthlyReportCounts, ReportDepartment } from '../../types/monthly-report'
 
 export function QueueReviewerPage() {
   // Without it the queue is read-only.
@@ -47,10 +49,33 @@ export function QueueReviewerPage() {
   const [previewDocumentId, setPreviewDocumentId] = useState<string | null>(null)
   const [decision, setDecision] = useState<'approved' | 'returned' | null>(null)
   const [saving, setSaving] = useState(false)
+  const [departments, setDepartments] = useState<ReportDepartment[]>([])
+  const [departmentFilterOpen, setDepartmentFilterOpen] = useState(false)
+
+  // Per college under the search and period, so the dialog shows what each tick would add.
+  const departmentCounts = useMemo(() => {
+    const tally = Object.fromEntries(DEPARTMENT_ORDER.map((one) => [one, 0])) as Record<
+      ReportDepartment,
+      number
+    >
+    scoped.forEach((report) => {
+      if (report.status !== 'approved') tally[report.department] += 1
+    })
+    return tally
+  }, [scoped])
+
+  // The pipeline counts follow the department filter too, so they agree with the list.
+  const inDepartments = useMemo(
+    () =>
+      departments.length === 0
+        ? scoped
+        : scoped.filter((report) => departments.includes(report.department)),
+    [scoped, departments],
+  )
 
   const inQueue = useMemo(
-    () => scoped.filter((report) => report.status !== 'approved'),
-    [scoped],
+    () => inDepartments.filter((report) => report.status !== 'approved'),
+    [inDepartments],
   )
 
   const counts = useMemo<MonthlyReportCounts>(
@@ -58,9 +83,9 @@ export function QueueReviewerPage() {
       total: inQueue.length,
       underReview: inQueue.filter((report) => report.status === 'under_review').length,
       returned: inQueue.filter((report) => report.status === 'returned').length,
-      approved: scoped.filter((report) => report.status === 'approved').length,
+      approved: inDepartments.filter((report) => report.status === 'approved').length,
     }),
-    [inQueue, scoped],
+    [inQueue, inDepartments],
   )
 
   const queue = useMemo(
@@ -106,15 +131,13 @@ export function QueueReviewerPage() {
     <ContentShell variant="full" className="flex h-full flex-col">
       <MonthlyReportToolbar
         title="Queue Reviewer"
-        description="Monthly reports submitted by coordinators, waiting on your decision."
+        description="Monthly and annual reports submitted by coordinators, waiting on your decision."
         noun="submissions"
-        search={search}
         period={period}
         periods={periods}
         shown={queue.length}
         total={reports.filter((report) => report.status !== 'approved').length}
         initialized={initialized}
-        onSearchChange={setSearch}
         onPeriodChange={setPeriod}
       />
 
@@ -140,6 +163,10 @@ export function QueueReviewerPage() {
             errored={Boolean(error)}
             selectedId={selected?.id}
             onSelect={(report) => setSelectedId(report.id)}
+            search={search}
+            onSearchChange={setSearch}
+            departments={departments}
+            onOpenDepartmentFilter={() => setDepartmentFilterOpen(true)}
           />
         </div>
 
@@ -162,6 +189,17 @@ export function QueueReviewerPage() {
           onClose={() => setPreviewDocumentId(null)}
         />
       )}
+
+      <DepartmentFilterDialog
+        open={departmentFilterOpen}
+        selected={departments}
+        counts={departmentCounts}
+        onOpenChange={setDepartmentFilterOpen}
+        onApply={(next) => {
+          setDepartments(next)
+          setDepartmentFilterOpen(false)
+        }}
+      />
 
       {decision && selected && (
         <ReviewDecisionModal

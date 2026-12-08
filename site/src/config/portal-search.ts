@@ -1,9 +1,7 @@
-import { Bell, Network } from 'lucide-react'
+import { Bell, FileText, Network } from 'lucide-react'
 import { settingsNavItems } from './settings-nav'
 import {
-  ADMIN_ANNUAL_REPORT_PATH,
   ADMIN_CHAT_PATH,
-  ADMIN_DEPARTMENT_FILES_PATH,
   ADMIN_EVALUATION_ANSWERS_PATH,
   ADMIN_EVALUATION_FORMS_PATH,
   ADMIN_EVALUATION_QUESTIONNAIRE_PATH,
@@ -13,6 +11,7 @@ import {
   ADMIN_NEEDS_CLUSTERS_PATH,
   ADMIN_NOTIFICATIONS_PATH,
   ADMIN_PAYMENT_SETTINGS_PATH,
+  ADMIN_PERIODIC_REPORTS_PATH,
   ADMIN_PROFILE_PATH,
   ADMIN_RESIDENTIAL_NEEDS_PATH,
   ADMIN_SETTINGS_PATH,
@@ -22,6 +21,8 @@ import {
   ADMIN_SYSTEM_SERVICES_PATH,
   ADMIN_UPLOAD_REPORT_PATH,
 } from '../constants/routes'
+import { PORTAL_PERMISSION as P } from '../constants/portal-permissions'
+import { PERIODIC_REPORTS_LABEL, periodicReportsPath } from '../constants/periodic-reports'
 import type { PortalSearchExtraEntry, PortalSearchRouteMeta } from '../types/portal-search'
 
 /** Search metadata per sidebar route; unlisted routes still match by sidebar label. */
@@ -118,17 +119,9 @@ export const PORTAL_SEARCH_ROUTE_META: Record<string, PortalSearchRouteMeta> = {
     description: 'Submit a report for your department',
     keywords: ['upload', 'submit', 'report', 'file'],
   },
-  '/admin/monthly-reports': {
-    description: 'The report library, organised in folders',
-    keywords: ['reports', 'library', 'folders', 'documents', 'monthly'],
-  },
-  [ADMIN_DEPARTMENT_FILES_PATH]: {
-    description: "Your department's filed monthly reports",
-    keywords: ['reports', 'department', 'files', 'monthly'],
-  },
-  [ADMIN_ANNUAL_REPORT_PATH]: {
-    description: 'The year in review, generated from live data and approved monthly reports',
-    keywords: ['annual', 'yearly', 'year end', 'report', 'summary', 'pdf'],
+  [ADMIN_PERIODIC_REPORTS_PATH]: {
+    description: 'Monthly and annual reports, one tab each',
+    keywords: ['monthly', 'annual', 'yearly', 'reports', 'periodic'],
   },
   [ADMIN_EVALUATION_QUESTIONNAIRE_PATH]: {
     description: 'Write post-event evaluation questions',
@@ -203,6 +196,40 @@ export const PORTAL_SEARCH_EXTRA_ENTRIES: PortalSearchExtraEntry[] = [
     roles: ['director'],
     description: 'Households grouped by similar needs',
     keywords: ['clusters', 'groups', 'segments', 'survey'],
+  },
+  // Each tab of Periodic Reports is findable on its own and opens on that tab.
+  {
+    kind: 'page',
+    label: 'Monthly Report',
+    trail: PERIODIC_REPORTS_LABEL,
+    to: periodicReportsPath('monthly'),
+    icon: FileText,
+    roles: ['director'],
+    permission: P.REPORTS_VIEW,
+    description: 'The report library, organised in folders',
+    keywords: ['reports', 'library', 'folders', 'documents', 'monthly', 'periodic'],
+  },
+  {
+    kind: 'page',
+    label: 'Monthly Report',
+    trail: PERIODIC_REPORTS_LABEL,
+    to: periodicReportsPath('monthly'),
+    icon: FileText,
+    roles: ['coordinator'],
+    permission: P.REPORTS_VIEW,
+    description: "Your department's filed monthly reports",
+    keywords: ['reports', 'department', 'files', 'monthly', 'periodic'],
+  },
+  {
+    kind: 'page',
+    label: 'Annual Report',
+    trail: PERIODIC_REPORTS_LABEL,
+    to: periodicReportsPath('annual'),
+    icon: FileText,
+    roles: ['director', 'coordinator'],
+    permission: P.REPORTS_VIEW,
+    description: 'The year in review, generated from live data and approved monthly reports',
+    keywords: ['annual', 'yearly', 'year end', 'report', 'summary', 'pdf', 'periodic'],
   },
   ...settingsNavItems.map(
     (item): PortalSearchExtraEntry => ({

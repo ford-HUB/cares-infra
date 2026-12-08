@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { formatFileSize } from '../../../constants/formatting'
 import {
   DOCUMENT_KIND_LABELS,
+  PDF_PREVIEW_OPEN_PARAMS,
   PREVIEWABLE_DOCUMENT_KINDS,
 } from '../../../constants/monthly-report'
 import { loadReportDocument } from '../../../services/shared/report-document-cache'
@@ -210,7 +211,9 @@ export function DocumentPreviewModal({
                   />
                 ) : (
                   <iframe
-                    src={objectUrl}
+                    // Keyed per file, so each one opens fresh with these parameters.
+                    key={objectUrl}
+                    src={`${objectUrl}${PDF_PREVIEW_OPEN_PARAMS}`}
                     title={active.name}
                     className="h-full min-h-[32rem] w-full rounded-sm bg-white shadow-md ring-1 ring-gray-200"
                   />

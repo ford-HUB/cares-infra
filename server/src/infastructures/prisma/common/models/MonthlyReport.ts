@@ -45,6 +45,7 @@ export type MonthlyReportMinAggregateOutputType = {
   reference: string | null
   title: string | null
   period: string | null
+  period_type: $Enums.ReportPeriodType | null
   department: $Enums.ReportDepartment | null
   status: $Enums.MonthlyReportStatus | null
   summary: string | null
@@ -71,6 +72,7 @@ export type MonthlyReportMaxAggregateOutputType = {
   reference: string | null
   title: string | null
   period: string | null
+  period_type: $Enums.ReportPeriodType | null
   department: $Enums.ReportDepartment | null
   status: $Enums.MonthlyReportStatus | null
   summary: string | null
@@ -97,6 +99,7 @@ export type MonthlyReportCountAggregateOutputType = {
   reference: number
   title: number
   period: number
+  period_type: number
   department: number
   status: number
   summary: number
@@ -139,6 +142,7 @@ export type MonthlyReportMinAggregateInputType = {
   reference?: true
   title?: true
   period?: true
+  period_type?: true
   department?: true
   status?: true
   summary?: true
@@ -165,6 +169,7 @@ export type MonthlyReportMaxAggregateInputType = {
   reference?: true
   title?: true
   period?: true
+  period_type?: true
   department?: true
   status?: true
   summary?: true
@@ -191,6 +196,7 @@ export type MonthlyReportCountAggregateInputType = {
   reference?: true
   title?: true
   period?: true
+  period_type?: true
   department?: true
   status?: true
   summary?: true
@@ -304,6 +310,7 @@ export type MonthlyReportGroupByOutputType = {
   reference: string
   title: string
   period: string
+  period_type: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status: $Enums.MonthlyReportStatus
   summary: string
@@ -353,6 +360,7 @@ export type MonthlyReportWhereInput = {
   reference?: Prisma.StringFilter<"MonthlyReport"> | string
   title?: Prisma.StringFilter<"MonthlyReport"> | string
   period?: Prisma.StringFilter<"MonthlyReport"> | string
+  period_type?: Prisma.EnumReportPeriodTypeFilter<"MonthlyReport"> | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFilter<"MonthlyReport"> | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFilter<"MonthlyReport"> | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFilter<"MonthlyReport"> | string
@@ -384,6 +392,7 @@ export type MonthlyReportOrderByWithRelationInput = {
   reference?: Prisma.SortOrder
   title?: Prisma.SortOrder
   period?: Prisma.SortOrder
+  period_type?: Prisma.SortOrder
   department?: Prisma.SortOrder
   status?: Prisma.SortOrder
   summary?: Prisma.SortOrder
@@ -418,6 +427,7 @@ export type MonthlyReportWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.MonthlyReportWhereInput | Prisma.MonthlyReportWhereInput[]
   title?: Prisma.StringFilter<"MonthlyReport"> | string
   period?: Prisma.StringFilter<"MonthlyReport"> | string
+  period_type?: Prisma.EnumReportPeriodTypeFilter<"MonthlyReport"> | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFilter<"MonthlyReport"> | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFilter<"MonthlyReport"> | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFilter<"MonthlyReport"> | string
@@ -449,6 +459,7 @@ export type MonthlyReportOrderByWithAggregationInput = {
   reference?: Prisma.SortOrder
   title?: Prisma.SortOrder
   period?: Prisma.SortOrder
+  period_type?: Prisma.SortOrder
   department?: Prisma.SortOrder
   status?: Prisma.SortOrder
   summary?: Prisma.SortOrder
@@ -483,6 +494,7 @@ export type MonthlyReportScalarWhereWithAggregatesInput = {
   reference?: Prisma.StringWithAggregatesFilter<"MonthlyReport"> | string
   title?: Prisma.StringWithAggregatesFilter<"MonthlyReport"> | string
   period?: Prisma.StringWithAggregatesFilter<"MonthlyReport"> | string
+  period_type?: Prisma.EnumReportPeriodTypeWithAggregatesFilter<"MonthlyReport"> | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentWithAggregatesFilter<"MonthlyReport"> | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusWithAggregatesFilter<"MonthlyReport"> | $Enums.MonthlyReportStatus
   summary?: Prisma.StringWithAggregatesFilter<"MonthlyReport"> | string
@@ -509,6 +521,7 @@ export type MonthlyReportCreateInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -537,6 +550,7 @@ export type MonthlyReportUncheckedCreateInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -565,6 +579,7 @@ export type MonthlyReportUpdateInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -593,6 +608,7 @@ export type MonthlyReportUncheckedUpdateInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -621,6 +637,7 @@ export type MonthlyReportCreateManyInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -647,6 +664,7 @@ export type MonthlyReportUpdateManyMutationInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -670,6 +688,7 @@ export type MonthlyReportUncheckedUpdateManyInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -706,6 +725,7 @@ export type MonthlyReportCountOrderByAggregateInput = {
   reference?: Prisma.SortOrder
   title?: Prisma.SortOrder
   period?: Prisma.SortOrder
+  period_type?: Prisma.SortOrder
   department?: Prisma.SortOrder
   status?: Prisma.SortOrder
   summary?: Prisma.SortOrder
@@ -739,6 +759,7 @@ export type MonthlyReportMaxOrderByAggregateInput = {
   reference?: Prisma.SortOrder
   title?: Prisma.SortOrder
   period?: Prisma.SortOrder
+  period_type?: Prisma.SortOrder
   department?: Prisma.SortOrder
   status?: Prisma.SortOrder
   summary?: Prisma.SortOrder
@@ -765,6 +786,7 @@ export type MonthlyReportMinOrderByAggregateInput = {
   reference?: Prisma.SortOrder
   title?: Prisma.SortOrder
   period?: Prisma.SortOrder
+  period_type?: Prisma.SortOrder
   department?: Prisma.SortOrder
   status?: Prisma.SortOrder
   summary?: Prisma.SortOrder
@@ -924,6 +946,10 @@ export type MonthlyReportUncheckedUpdateManyWithoutFolderNestedInput = {
   deleteMany?: Prisma.MonthlyReportScalarWhereInput | Prisma.MonthlyReportScalarWhereInput[]
 }
 
+export type EnumReportPeriodTypeFieldUpdateOperationsInput = {
+  set?: $Enums.ReportPeriodType
+}
+
 export type EnumReportDepartmentFieldUpdateOperationsInput = {
   set?: $Enums.ReportDepartment
 }
@@ -965,6 +991,7 @@ export type MonthlyReportCreateWithoutReviewerInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -992,6 +1019,7 @@ export type MonthlyReportUncheckedCreateWithoutReviewerInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -1029,6 +1057,7 @@ export type MonthlyReportCreateWithoutSubmitted_byInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -1056,6 +1085,7 @@ export type MonthlyReportUncheckedCreateWithoutSubmitted_byInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -1112,6 +1142,7 @@ export type MonthlyReportScalarWhereInput = {
   reference?: Prisma.StringFilter<"MonthlyReport"> | string
   title?: Prisma.StringFilter<"MonthlyReport"> | string
   period?: Prisma.StringFilter<"MonthlyReport"> | string
+  period_type?: Prisma.EnumReportPeriodTypeFilter<"MonthlyReport"> | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFilter<"MonthlyReport"> | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFilter<"MonthlyReport"> | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFilter<"MonthlyReport"> | string
@@ -1154,6 +1185,7 @@ export type MonthlyReportCreateWithoutFolderInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -1181,6 +1213,7 @@ export type MonthlyReportUncheckedCreateWithoutFolderInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -1234,6 +1267,7 @@ export type MonthlyReportCreateWithoutDocumentsInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -1261,6 +1295,7 @@ export type MonthlyReportUncheckedCreateWithoutDocumentsInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -1304,6 +1339,7 @@ export type MonthlyReportUpdateWithoutDocumentsInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1331,6 +1367,7 @@ export type MonthlyReportUncheckedUpdateWithoutDocumentsInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1358,6 +1395,7 @@ export type MonthlyReportCreateWithoutTrailInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -1385,6 +1423,7 @@ export type MonthlyReportUncheckedCreateWithoutTrailInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -1428,6 +1467,7 @@ export type MonthlyReportUpdateWithoutTrailInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1455,6 +1495,7 @@ export type MonthlyReportUncheckedUpdateWithoutTrailInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1482,6 +1523,7 @@ export type MonthlyReportCreateManyReviewerInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -1507,6 +1549,7 @@ export type MonthlyReportCreateManySubmitted_byInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -1532,6 +1575,7 @@ export type MonthlyReportUpdateWithoutReviewerInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1559,6 +1603,7 @@ export type MonthlyReportUncheckedUpdateWithoutReviewerInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1586,6 +1631,7 @@ export type MonthlyReportUncheckedUpdateManyWithoutReviewerInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1611,6 +1657,7 @@ export type MonthlyReportUpdateWithoutSubmitted_byInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1638,6 +1685,7 @@ export type MonthlyReportUncheckedUpdateWithoutSubmitted_byInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1665,6 +1713,7 @@ export type MonthlyReportUncheckedUpdateManyWithoutSubmitted_byInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1690,6 +1739,7 @@ export type MonthlyReportCreateManyFolderInput = {
   reference: string
   title: string
   period: string
+  period_type?: $Enums.ReportPeriodType
   department: $Enums.ReportDepartment
   status?: $Enums.MonthlyReportStatus
   summary: string
@@ -1715,6 +1765,7 @@ export type MonthlyReportUpdateWithoutFolderInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1742,6 +1793,7 @@ export type MonthlyReportUncheckedUpdateWithoutFolderInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1769,6 +1821,7 @@ export type MonthlyReportUncheckedUpdateManyWithoutFolderInput = {
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   period?: Prisma.StringFieldUpdateOperationsInput | string
+  period_type?: Prisma.EnumReportPeriodTypeFieldUpdateOperationsInput | $Enums.ReportPeriodType
   department?: Prisma.EnumReportDepartmentFieldUpdateOperationsInput | $Enums.ReportDepartment
   status?: Prisma.EnumMonthlyReportStatusFieldUpdateOperationsInput | $Enums.MonthlyReportStatus
   summary?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1834,6 +1887,7 @@ export type MonthlyReportSelect<ExtArgs extends runtime.Types.Extensions.Interna
   reference?: boolean
   title?: boolean
   period?: boolean
+  period_type?: boolean
   department?: boolean
   status?: boolean
   summary?: boolean
@@ -1866,6 +1920,7 @@ export type MonthlyReportSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   reference?: boolean
   title?: boolean
   period?: boolean
+  period_type?: boolean
   department?: boolean
   status?: boolean
   summary?: boolean
@@ -1895,6 +1950,7 @@ export type MonthlyReportSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   reference?: boolean
   title?: boolean
   period?: boolean
+  period_type?: boolean
   department?: boolean
   status?: boolean
   summary?: boolean
@@ -1924,6 +1980,7 @@ export type MonthlyReportSelectScalar = {
   reference?: boolean
   title?: boolean
   period?: boolean
+  period_type?: boolean
   department?: boolean
   status?: boolean
   summary?: boolean
@@ -1945,7 +2002,7 @@ export type MonthlyReportSelectScalar = {
   updatedAt?: boolean
 }
 
-export type MonthlyReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"monthly_report_id" | "reference" | "title" | "period" | "department" | "status" | "summary" | "metric_events" | "metric_volunteers" | "metric_service_hours" | "metric_beneficiaries" | "submitted_by_user_id" | "submitted_by_name" | "submitted_by_email" | "submitted_by_title" | "submitted_at" | "reviewer_user_id" | "reviewer_name" | "decided_at" | "decision_note" | "folder_id" | "createdAt" | "updatedAt", ExtArgs["result"]["monthlyReport"]>
+export type MonthlyReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"monthly_report_id" | "reference" | "title" | "period" | "period_type" | "department" | "status" | "summary" | "metric_events" | "metric_volunteers" | "metric_service_hours" | "metric_beneficiaries" | "submitted_by_user_id" | "submitted_by_name" | "submitted_by_email" | "submitted_by_title" | "submitted_at" | "reviewer_user_id" | "reviewer_name" | "decided_at" | "decision_note" | "folder_id" | "createdAt" | "updatedAt", ExtArgs["result"]["monthlyReport"]>
 export type MonthlyReportInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   folder?: boolean | Prisma.MonthlyReport$folderArgs<ExtArgs>
   reviewer?: boolean | Prisma.MonthlyReport$reviewerArgs<ExtArgs>
@@ -1982,9 +2039,13 @@ export type $MonthlyReportPayload<ExtArgs extends runtime.Types.Extensions.Inter
     reference: string
     title: string
     /**
-     * `YYYY-MM`; filter and grouping key.
+     * `YYYY-MM` for a monthly report, `YYYY` for an annual one; filter and grouping key.
      */
     period: string
+    /**
+     * Annual reports are uploaded and reviewed like monthly ones.
+     */
+    period_type: $Enums.ReportPeriodType
     department: $Enums.ReportDepartment
     status: $Enums.MonthlyReportStatus
     summary: string
@@ -2445,6 +2506,7 @@ export interface MonthlyReportFieldRefs {
   readonly reference: Prisma.FieldRef<"MonthlyReport", 'String'>
   readonly title: Prisma.FieldRef<"MonthlyReport", 'String'>
   readonly period: Prisma.FieldRef<"MonthlyReport", 'String'>
+  readonly period_type: Prisma.FieldRef<"MonthlyReport", 'ReportPeriodType'>
   readonly department: Prisma.FieldRef<"MonthlyReport", 'ReportDepartment'>
   readonly status: Prisma.FieldRef<"MonthlyReport", 'MonthlyReportStatus'>
   readonly summary: Prisma.FieldRef<"MonthlyReport", 'String'>

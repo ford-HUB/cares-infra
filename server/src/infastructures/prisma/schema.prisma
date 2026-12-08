@@ -697,8 +697,10 @@ model MonthlyReport {
   /// e.g. `MR-2026-014`.
   reference            String                    @unique
   title                String
-  /// `YYYY-MM`; filter and grouping key.
+  /// `YYYY-MM` for a monthly report, `YYYY` for an annual one; filter and grouping key.
   period               String
+  /// Annual reports are uploaded and reviewed like monthly ones.
+  period_type          ReportPeriodType          @default(MONTHLY)
   department           ReportDepartment
   status               MonthlyReportStatus       @default(UNDER_REVIEW)
   summary              String
@@ -729,6 +731,7 @@ model MonthlyReport {
 
   @@index([status])
   @@index([period])
+  @@index([period_type])
   @@index([department])
   @@index([folder_id])
   @@index([updatedAt])
@@ -1406,6 +1409,12 @@ enum MonthlyReportStatus {
   UNDER_REVIEW
   APPROVED
   RETURNED
+}
+
+/// Which kind of periodic report a `MonthlyReport` row is.
+enum ReportPeriodType {
+  MONTHLY
+  ANNUAL
 }
 
 /// An enum so the portal's per-college totals can't split across spellings.

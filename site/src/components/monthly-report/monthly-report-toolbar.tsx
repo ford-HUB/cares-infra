@@ -11,7 +11,8 @@ interface MonthlyReportToolbarProps {
   description: string
   /** Counted noun, e.g. `submissions`. */
   noun: string
-  search: string
+  /** Omit both search props when the page keeps its search elsewhere. */
+  search?: string
   period: PeriodFilter
   /** Every `YYYY-MM` with a submission, newest first. */
   periods: string[]
@@ -20,7 +21,7 @@ interface MonthlyReportToolbarProps {
   initialized: boolean
   /** Defaults to `reporting period`. */
   periodLabel?: string
-  onSearchChange: (value: string) => void
+  onSearchChange?: (value: string) => void
   onPeriodChange: (value: PeriodFilter) => void
 }
 
@@ -55,16 +56,18 @@ export function MonthlyReportToolbar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative min-w-56 flex-1">
-          <Search className="absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search reference, coordinator or department"
-            className="h-9 w-full rounded-lg border border-gray-200 bg-white pr-3 pl-9 text-[13px] text-gray-700 focus:border-transparent focus:ring-2 focus:ring-[var(--cares-primary)] focus:outline-none"
-          />
-        </div>
+        {search !== undefined && onSearchChange && (
+          <div className="relative min-w-56 flex-1">
+            <Search className="absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => onSearchChange(event.target.value)}
+              placeholder="Search reference, coordinator or department"
+              className="h-9 w-full rounded-lg border border-gray-200 bg-white pr-3 pl-9 text-[13px] text-gray-700 focus:border-transparent focus:ring-2 focus:ring-[var(--cares-primary)] focus:outline-none"
+            />
+          </div>
+        )}
 
         <select
           aria-label={`Filter by ${periodLabel}`}
