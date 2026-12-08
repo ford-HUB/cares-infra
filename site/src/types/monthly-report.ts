@@ -106,5 +106,4 @@ export interface LibraryFolder {
   /** Department folders only. */
   department?: ReportDepartment
   reports: MonthlyReport[]
-  metrics: ReportMetrics
 }

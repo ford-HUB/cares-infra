@@ -11,7 +11,6 @@ import { useMonthlyReportStore } from '../../store/monthly-report-store'
 import type {
   LibraryFolder,
   MonthlyReport,
-  ReportMetrics,
   ReportPeriodType,
 } from '../../types/monthly-report'
 
@@ -26,18 +25,6 @@ const LIBRARY_COPY: Record<ReportPeriodType, { title: string; description: strin
     description:
       'Approved annual reports, filed under their college. Add folders of your own for anything you need to pull together.',
   },
-}
-
-function sumMetrics(reports: MonthlyReport[]): ReportMetrics {
-  return reports.reduce<ReportMetrics>(
-    (total, report) => ({
-      events: total.events + report.metrics.events,
-      volunteers: total.volunteers + report.metrics.volunteers,
-      serviceHours: total.serviceHours + report.metrics.serviceHours,
-      beneficiaries: total.beneficiaries + report.metrics.beneficiaries,
-    }),
-    { events: 0, volunteers: 0, serviceHours: 0, beneficiaries: 0 },
-  )
 }
 
 interface MonthlyReportsPageProps {
@@ -79,8 +66,6 @@ export function MonthlyReportsPage({ periodType = 'monthly' }: MonthlyReportsPag
         .sort((a, b) => b.period.localeCompare(a.period)),
     [scoped],
   )
-
-  const totals = useMemo(() => sumMetrics(approved), [approved])
 
   const runMutation = async (action: () => Promise<void>, message: string) => {
     setSaving(true)
@@ -133,7 +118,6 @@ export function MonthlyReportsPage({ periodType = 'monthly' }: MonthlyReportsPag
       <ReportLibrary
         reports={approved}
         folders={folders}
-        totals={totals}
         period={period === PERIOD_FILTER_ALL ? null : period}
         initialized={initialized}
         saving={saving}
