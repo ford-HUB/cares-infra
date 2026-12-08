@@ -17,8 +17,6 @@ import {
 import {
   ADMIN_BASE_PATH,
   ADMIN_CHAT_PATH,
-  ADMIN_ANNUAL_REPORT_PATH,
-  ADMIN_DEPARTMENT_FILES_PATH,
   ADMIN_EVALUATION_ANSWERS_PATH,
   ADMIN_EVALUATION_FORMS_PATH,
   ADMIN_EVALUATION_QUESTIONNAIRE_PATH,
@@ -26,6 +24,7 @@ import {
   ADMIN_MAIL_INBOX_PATH,
   ADMIN_MAINTENANCE_PATH,
   ADMIN_PAYMENT_SETTINGS_PATH,
+  ADMIN_PERIODIC_REPORTS_PATH,
   ADMIN_RESIDENTIAL_NEEDS_PATH,
   ADMIN_SUPPORT_TICKETS_PATH,
   ADMIN_SYSTEM_DIAGNOSTICS_PATH,
@@ -33,6 +32,7 @@ import {
   ADMIN_SYSTEM_SERVICES_PATH,
   ADMIN_UPLOAD_REPORT_PATH,
 } from '../constants/routes'
+import { PERIODIC_REPORTS_LABEL } from '../constants/periodic-reports'
 import { PORTAL_PERMISSION as P } from '../constants/portal-permissions'
 import type { PortalNavConfig } from '../types/nav'
 import type { PortalRole } from '../types/portal-roles'
@@ -156,10 +156,8 @@ export const adminNav: PortalNavConfig = {
       children: [
         { label: 'Queue Reviewer', to: '/admin/report-queue', permission: P.REPORTS_PUBLISH },
         { label: 'Upload Report', to: ADMIN_UPLOAD_REPORT_PATH, roles: ['coordinator'] },
-        // Coordinators get a per-department filed record instead.
-        { label: 'Monthly Report', to: '/admin/monthly-reports', roles: ['director'] },
-        { label: 'Monthly Report', to: ADMIN_DEPARTMENT_FILES_PATH, roles: ['coordinator'] },
-        { label: 'Annual Report', to: ADMIN_ANNUAL_REPORT_PATH },
+        // Monthly and Annual tabs; a coordinator's Monthly tab is their department's files.
+        { label: PERIODIC_REPORTS_LABEL, to: ADMIN_PERIODIC_REPORTS_PATH },
       ],
     },
     { type: 'section', label: 'Evaluation' },
