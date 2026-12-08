@@ -1,4 +1,4 @@
-import { RefreshCw, ServerOff, WifiOff } from 'lucide-react'
+import { ServerOff, WifiOff } from 'lucide-react'
 import {
   NETWORK_ERROR_MESSAGE,
   NETWORK_NOTICE_TITLE,
@@ -7,15 +7,12 @@ import {
 } from '../../../constants/network'
 import { useDeviceOnline } from '../../../hooks/use-device-online'
 
-interface ConnectionNoticeProps {
-  onRetry: () => void
-}
-
 /**
  * Shown on the sign-in screen when the server ping gets no answer. A device
  * with no network is told to check its connection; otherwise it is the server.
+ * There is no Retry: the sign-in rechecks the server on its own until it answers.
  */
-export function ConnectionNotice({ onRetry }: ConnectionNoticeProps) {
+export function ConnectionNotice() {
   const deviceOnline = useDeviceOnline()
   const Icon = deviceOnline ? ServerOff : WifiOff
 
@@ -33,14 +30,6 @@ export function ConnectionNotice({ onRetry }: ConnectionNoticeProps) {
           {deviceOnline ? SERVER_DOWN_MESSAGE : NETWORK_ERROR_MESSAGE}
         </p>
       </div>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="-mt-0.5 -mr-1 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:outline-none"
-      >
-        <RefreshCw aria-hidden className="h-3.5 w-3.5" />
-        Retry
-      </button>
     </div>
   )
 }

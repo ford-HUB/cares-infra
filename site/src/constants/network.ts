@@ -12,3 +12,6 @@ export const SERVER_DOWN_MESSAGE =
 export const HEALTH_PATH = '/api/health'
 
 export const PING_TIMEOUT_MS = 5000
+
+/** While the sign-in notice is up, the server is pinged this often so it clears by itself. */
+export const SERVER_RECHECK_INTERVAL_MS = 10_000

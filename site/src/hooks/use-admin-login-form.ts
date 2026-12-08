@@ -3,6 +3,10 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { getPostLoginPath } from '../config/auth-redirect'
+import {
+  NETWORK_ERROR_MESSAGE,
+  SERVER_DOWN_MESSAGE,
+} from '../constants/network'
 import { useAuthStore } from '../store/auth-store'
 import { useServerReachability } from './use-server-reachability'
 import {
@@ -27,6 +31,11 @@ export function useAdminLoginForm() {
 
   const onSubmit = form.handleSubmit(async (values) => {
     clearError()
+    // With the notice up, check the server first; a sign-in it can't answer only adds a second error.
+    if (reachable === false && !(await recheck())) {
+      toast.error(navigator.onLine ? SERVER_DOWN_MESSAGE : NETWORK_ERROR_MESSAGE)
+      return
+    }
     const user = await loginUser({
       email: values.email,
       password: values.password,
@@ -52,6 +61,5 @@ export function useAdminLoginForm() {
     sessionEndedNotice,
     onDismissSessionEndedNotice: dismissSessionEndedNotice,
     offline: reachable === false,
-    onRetryConnection: () => void recheck(),
   }
 }
