@@ -10,6 +10,7 @@ import { FilesInterceptor } from '@nestjs/platform-express';
 import { ZBody, ZParam, ZSerialize } from 'nest-zod';
 import { z } from 'zod';
 import { PORTAL_ROLE_TYPES } from 'src/shared/constants/portal-role-types';
+import { UTF8_FILE_NAMES } from 'src/shared/constants/uploads';
 import { CurrentUser } from 'src/shared/decorators/current-user-decorator';
 import { ResponseMessage } from 'src/shared/decorators/response-message-decorator';
 import { Roles } from 'src/shared/decorators/roles-decorator';
@@ -64,7 +65,10 @@ export class ChatSiteController {
   @Post('conversations/:contactId/messages')
   @ResponseMessage('Message sent')
   @ZSerialize(ChatMessageSchema)
-  @UseInterceptors(FilesInterceptor('files', CHAT_ATTACHMENT_MAX_COUNT))
+  // UTF-8 names, so an attachment keeps its original name (accents, dashes) on the message.
+  @UseInterceptors(
+    FilesInterceptor('files', CHAT_ATTACHMENT_MAX_COUNT, UTF8_FILE_NAMES),
+  )
   async sendMessage(
     @CurrentUser() caller: JwtPayload,
     @ZParam('contactId', ContactIdParamSchema) contactId: string,
