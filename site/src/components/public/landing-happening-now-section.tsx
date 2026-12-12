@@ -1,12 +1,12 @@
 import dayjs from 'dayjs'
-import { RotateCw } from 'lucide-react'
 import { DownloadAppButton } from './happening-now/download-app-button'
 import { HappeningNowSkeleton } from './happening-now/happening-now-skeleton'
 import { LandingPageHeader } from './landing-page-header'
 import { MainEventCard } from './happening-now/main-event-card'
 import { OngoingEventRow } from './happening-now/ongoing-event-row'
 import { UpcomingEventTile } from './happening-now/upcoming-event-tile'
-import { HAPPENING_NOW_HEADER } from '../../constants/happening-now'
+import { HAPPENING_NOW_HEADER, HAPPENING_NOW_QUIET_DESCRIPTION } from '../../constants/happening-now'
+import { HAPPENING_NOW_UNAVAILABLE_MESSAGE } from '../../constants/public-events'
 import {
   LANDING_CONDENSED,
   LANDING_CONTAINER,
@@ -24,9 +24,14 @@ import { LandingSection } from './ui/landing-section'
 export function LandingHappeningNowSection() {
   // The last home section: fetch only when a visitor is about a screen away.
   const { ref, near } = useNearViewport<HTMLDivElement>()
-  const { events, error, loading, retry } = useHappeningNow(near)
+  const { events, loading } = useHappeningNow(near)
   const [mainEvent, ...otherOngoing] = events?.ongoing ?? []
   const upcoming = events?.upcoming ?? []
+  // Nothing running now and nothing still to start today. Unknown (loading or failed) keeps the usual text.
+  const quietToday =
+    events !== null &&
+    events.ongoing.length === 0 &&
+    !events.upcoming.some((event) => dayjs(event.startsAt).isSame(dayjs(), 'day'))
 
   return (
     <LandingSection id={LANDING_SECTION_IDS.happeningNow}>
@@ -35,7 +40,7 @@ export function LandingHappeningNowSection() {
         {/* Same banner as the home page's Achievements section: photos blended into the green, centred title. */}
         <LandingPageHeader
           {...HAPPENING_NOW_HEADER}
-          description={`Today, ${dayjs().format('dddd, MMMM D')}. ${HAPPENING_NOW_HEADER.description}`}
+          description={`Today, ${dayjs().format('dddd, MMMM D')}. ${quietToday ? HAPPENING_NOW_QUIET_DESCRIPTION : HAPPENING_NOW_HEADER.description}`}
         />
 
         {/* The banner finishes, curve and all, like the home banners; then a clear gap before the main card. */}
@@ -52,15 +57,10 @@ export function LandingHappeningNowSection() {
               >
                 Today&rsquo;s events could not be loaded
               </h3>
-              <p className="mx-auto mt-2 max-w-md text-[14px] text-[var(--cares-body)]">{error}</p>
-              <button
-                type="button"
-                onClick={retry}
-                className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--cares-primary)] px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--cares-primary-hover)] focus-visible:ring-2 focus-visible:ring-[var(--cares-primary)] focus-visible:ring-offset-2 focus-visible:outline-none"
-              >
-                <RotateCw aria-hidden className="h-4 w-4" />
-                Try again
-              </button>
+              {/* No button: the section keeps re-checking on its own (see useHappeningNow). */}
+              <p className="mx-auto mt-2 max-w-md text-[14px] text-[var(--cares-body)]">
+                {HAPPENING_NOW_UNAVAILABLE_MESSAGE}
+              </p>
             </section>
           ) : (
             <>

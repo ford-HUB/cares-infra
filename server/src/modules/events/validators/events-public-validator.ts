@@ -15,6 +15,10 @@ export const PUBLIC_IMAGE_RATE_LIMIT = 600;
 /** The throttler these routes use; signed-in routes have none. */
 export const PUBLIC_THROTTLER = 'public';
 
+/** What a visitor over the limit reads, instead of the library's "ThrottlerException: Too Many Requests". */
+export const PUBLIC_RATE_LIMIT_MESSAGE =
+  'Too many requests. Please wait a minute and try again.';
+
 /** How many running events the public page lists at most. */
 export const PUBLIC_ONGOING_EVENT_LIMIT = 20;
 

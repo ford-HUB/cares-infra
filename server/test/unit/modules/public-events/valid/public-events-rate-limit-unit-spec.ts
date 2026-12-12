@@ -11,6 +11,7 @@ import { EventsPublicService } from '../../../../../src/modules/events/services/
 import {
   PUBLIC_FEED_RATE_LIMIT,
   PUBLIC_IMAGE_RATE_LIMIT,
+  PUBLIC_RATE_LIMIT_MESSAGE,
 } from '../../../../../src/modules/events/validators/events-public-validator';
 import '../public-events-support';
 
@@ -73,7 +74,10 @@ describe('Public Happening Now', () => {
 
         const over = await request(server(app)).get(path).agent(agent);
         expect(over.status).toBe(429);
-        expect(over.body).toMatchObject({ ok: false });
+        expect(over.body).toEqual({
+          ok: false,
+          message: PUBLIC_RATE_LIMIT_MESSAGE,
+        });
         expect(over.headers['retry-after-public']).toBeDefined();
       },
     );
