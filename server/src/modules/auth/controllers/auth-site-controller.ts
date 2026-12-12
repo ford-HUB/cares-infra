@@ -44,6 +44,7 @@ import {
 import { CurrentUser } from 'src/shared/decorators/current-user-decorator';
 import { PORTAL_ROLE_TYPES } from 'src/shared/constants/portal-role-types';
 import type { JwtPayload } from 'src/shared/types/jwt-payload';
+import { UTF8_FILE_NAMES } from 'src/shared/constants/uploads';
 
 @Controller('v1/auth')
 export class AuthSiteController {
@@ -90,7 +91,9 @@ export class AuthSiteController {
   @HttpCode(200)
   @ResponseMessage('Access request sent')
   @ZSerialize(AccessRequestResponseSchema)
-  @UseInterceptors(FilesInterceptor('attachments', ACCESS_REQUEST_MAX_FILES))
+  @UseInterceptors(
+    FilesInterceptor('attachments', ACCESS_REQUEST_MAX_FILES, UTF8_FILE_NAMES),
+  )
   async submitAccessRequest(
     @ZBody(AccessRequestSchema) data: AccessRequestDto,
     @UploadedFiles() files?: Express.Multer.File[],

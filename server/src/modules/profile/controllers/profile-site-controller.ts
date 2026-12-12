@@ -28,6 +28,7 @@ import {
   PortalProfileResponseSchema,
   UpdatePortalProfileSchema,
 } from '../validators/profile-site-validator';
+import { UTF8_FILE_NAMES } from 'src/shared/constants/uploads';
 
 @Controller('v1/profile')
 export class ProfileSiteController {
@@ -48,10 +49,13 @@ export class ProfileSiteController {
   @ResponseMessage('Profile updated')
   @ZSerialize(PortalProfileResponseSchema)
   @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'avatar', maxCount: 1 },
-      { name: 'signature', maxCount: 1 },
-    ]),
+    FileFieldsInterceptor(
+      [
+        { name: 'avatar', maxCount: 1 },
+        { name: 'signature', maxCount: 1 },
+      ],
+      UTF8_FILE_NAMES,
+    ),
   )
   async updateMyProfile(
     @CurrentUser() user: JwtPayload,

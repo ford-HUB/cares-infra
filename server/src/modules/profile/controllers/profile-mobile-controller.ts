@@ -38,6 +38,7 @@ import {
   MobileProfileRoleQuerySchema,
   UpdateMobileProfileSchema,
 } from '../validators/profile-mobile-validator';
+import { UTF8_FILE_NAMES } from 'src/shared/constants/uploads';
 
 /** Routes under `me/mobile` to avoid clashing with the site controller. */
 @Controller('v1/profile')
@@ -61,7 +62,9 @@ export class ProfileMobileController {
   @Roles(...MOBILE_PROFILE_ACCESS_ROLE_TYPES)
   @ResponseMessage('Profile updated')
   @ZSerialize(MobileProfileResponseSchema)
-  @UseInterceptors(FileFieldsInterceptor([{ name: 'avatar', maxCount: 1 }]))
+  @UseInterceptors(
+    FileFieldsInterceptor([{ name: 'avatar', maxCount: 1 }], UTF8_FILE_NAMES),
+  )
   async updateMyProfile(
     @CurrentUser() user: JwtPayload,
     @ZBody(UpdateMobileProfileSchema) data: UpdateMobileProfileDto,
@@ -105,7 +108,9 @@ export class ProfileMobileController {
   @Roles(...MOBILE_PROFILE_ACCESS_ROLE_TYPES)
   @ResponseMessage('Address updated from your residency document')
   @ZSerialize(MobileProfileResponseSchema)
-  @UseInterceptors(FileFieldsInterceptor([{ name: 'document', maxCount: 1 }]))
+  @UseInterceptors(
+    FileFieldsInterceptor([{ name: 'document', maxCount: 1 }], UTF8_FILE_NAMES),
+  )
   async applyResidencyDocument(
     @CurrentUser() user: JwtPayload,
     @ZQuery(MobileProfileRoleQuerySchema) query: MobileProfileRoleQueryDto,

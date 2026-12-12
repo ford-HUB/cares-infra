@@ -10,6 +10,8 @@ interface LandingBannerTitleProps {
   title: string
   accent?: string
   description: string
+  /** `h1` when the banner opens a page of its own; home-page sections keep `h2`. */
+  headingLevel?: 'h1' | 'h2'
 }
 
 const delay = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` })
@@ -18,7 +20,13 @@ const GOLD = 'bg-gradient-to-r from-yellow-100 via-yellow-200 to-amber-300'
 const SHIMMER =
   'bg-[linear-gradient(110deg,transparent_40%,rgba(255,255,255,0.85)_50%,transparent_60%)] bg-[length:250%_100%] bg-no-repeat'
 
-export function LandingBannerTitle({ title, accent, description }: LandingBannerTitleProps) {
+export function LandingBannerTitle({
+  title,
+  accent,
+  description,
+  headingLevel = 'h2',
+}: LandingBannerTitleProps) {
+  const Heading = headingLevel
   const { ref, visible } = useReveal<HTMLDivElement>(0.4)
   const words = title.split(' ')
   const accentAt = words.length * LANDING_MOTION.bannerWordStepMs + LANDING_MOTION.bannerAccentGapMs
@@ -27,7 +35,7 @@ export function LandingBannerTitle({ title, accent, description }: LandingBanner
 
   return (
     <div ref={ref}>
-      <h2
+      <Heading
         aria-label={[title, accent].filter(Boolean).join(' ')}
         className={`${LANDING_BANNER_SERIF} mx-auto max-w-3xl text-3xl leading-tight font-bold text-balance sm:text-[2.75rem]`}
       >
@@ -63,7 +71,7 @@ export function LandingBannerTitle({ title, accent, description }: LandingBanner
             </em>
           </>
         )}
-      </h2>
+      </Heading>
       <span
         aria-hidden
         style={delay(accentAt + LANDING_MOTION.bannerLineAfterAccentMs)}

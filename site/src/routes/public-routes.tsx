@@ -8,6 +8,7 @@ import {
     CERTIFICATE_VERIFY_CODE_PATH,
     CERTIFICATE_VERIFY_PATH,
     DATA_DELETION_PATH,
+    HAPPENING_NOW_PATH,
     HIGHLIGHTS_PATH,
     HOME_PATH,
     PROGRAM_BULLETIN_PAGE_PATH,
@@ -37,6 +38,7 @@ export const publicRoutes: RouteObject[] = [
             { path: ABOUT_PATH, element: <LandingSectionRedirect sectionId={LANDING_SECTION_IDS.about} /> },
             { path: PROGRAMS_PATH, element: <LandingSectionRedirect sectionId={LANDING_SECTION_IDS.programs} /> },
             { path: HIGHLIGHTS_PATH, element: <LandingSectionRedirect sectionId={LANDING_SECTION_IDS.highlights} /> },
+            { path: HAPPENING_NOW_PATH, element: <LandingSectionRedirect sectionId={LANDING_SECTION_IDS.happeningNow} /> },
             {
                 element: <LandingLayout />,
                 children: [

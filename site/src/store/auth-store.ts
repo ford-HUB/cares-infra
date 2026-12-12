@@ -7,7 +7,6 @@ import {
 import type { AuthUser, PortalRole } from '../types/portal-roles'
 import type { LoginPayload } from '../types/auth'
 import type { PermissionKey, SessionSuspension } from '../types/access-control'
-import { useAnnualReportStore } from './annual-report-store'
 import { useDepartmentStatisticsStore } from './department-statistics-store'
 import { useProfileStore } from './profile-store'
 import { getSession, login, logoutSession } from '../services/auth-service'
@@ -43,7 +42,6 @@ export const useAuthStore = create<AuthState>((set) => ({
       // Covers sign-ins that skipped logout(): expiry, or a second account on this tab.
       useProfileStore.getState().reset()
       useDepartmentStatisticsStore.getState().reset()
-      useAnnualReportStore.getState().reset()
       set({
         user: res.data,
         loading: false,
@@ -100,7 +98,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     // Profile and statistics stores cache per session, so drop them before the next sign-in.
     useProfileStore.getState().reset()
     useDepartmentStatisticsStore.getState().reset()
-    useAnnualReportStore.getState().reset()
     set({ user: null, error: null })
   },
 

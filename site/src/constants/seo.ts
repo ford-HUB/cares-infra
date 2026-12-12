@@ -2,6 +2,7 @@ import {
   ABOUT_PATH,
   ADMIN_BASE_PATH,
   DATA_DELETION_PATH,
+  HAPPENING_NOW_PATH,
   HIGHLIGHTS_PATH,
   HOME_PATH,
   LOGIN_PATH,
@@ -45,6 +46,7 @@ const PUBLIC_SEO: Record<string, RouteSeo> = {
   [ABOUT_PATH]: HOME_SEO,
   [PROGRAMS_PATH]: HOME_SEO,
   [HIGHLIGHTS_PATH]: HOME_SEO,
+  [HAPPENING_NOW_PATH]: HOME_SEO,
   [LOGIN_PATH]: { ...HOME_SEO, title: `Sign in | ${SITE_NAME}`, index: false },
   [REQUEST_ACCESS_PATH]: { ...HOME_SEO, title: `Request access | ${SITE_NAME}`, index: false },
   [REGISTRATION_STATUS_PATH]: {

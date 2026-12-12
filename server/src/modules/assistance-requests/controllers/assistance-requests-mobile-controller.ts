@@ -30,6 +30,7 @@ import {
   MobileAssistanceRequestResponseSchema,
   UpdateAssistanceRequestSchema,
 } from '../validators/assistance-requests-mobile-validator';
+import { UTF8_FILE_NAMES } from 'src/shared/constants/uploads';
 
 /** Everything under `me`. */
 @Controller('v1/assistance-requests')
@@ -53,9 +54,10 @@ export class AssistanceRequestsMobileController {
   @ResponseMessage('Your request is pending review')
   @ZSerialize(MobileAssistanceRequestResponseSchema)
   @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'attachments', maxCount: ASSISTANCE_ATTACHMENT_MAX_COUNT },
-    ]),
+    FileFieldsInterceptor(
+      [{ name: 'attachments', maxCount: ASSISTANCE_ATTACHMENT_MAX_COUNT }],
+      UTF8_FILE_NAMES,
+    ),
   )
   async create(
     @ZBody(CreateAssistanceRequestSchema) body: CreateAssistanceRequestDto,

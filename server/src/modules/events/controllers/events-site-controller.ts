@@ -50,12 +50,13 @@ import {
   UpdateDonationsSchema,
   UpdateEventSchema,
 } from '../validators/events-site-validator';
+import { UTF8_FILE_NAMES } from 'src/shared/constants/uploads';
 
 /** Memory buffered, so the cap applies during read. */
 const EVENT_IMAGES_INTERCEPTOR = FilesInterceptor(
   'event_images',
   EVENT_MAX_IMAGE_COUNT,
-  { limits: { fileSize: EVENT_MAX_IMAGE_BYTES } },
+  { ...UTF8_FILE_NAMES, limits: { fileSize: EVENT_MAX_IMAGE_BYTES } },
 );
 
 @Controller('v1/events')

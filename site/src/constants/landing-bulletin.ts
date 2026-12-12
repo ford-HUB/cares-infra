@@ -54,6 +54,7 @@ export const LANDING_SECTION_IDS = {
   about: 'about',
   programs: 'programs',
   highlights: 'highlights',
+  happeningNow: 'happening-now',
   homeStats: 'at-a-glance',
   objectives: 'objectives',
   organization: 'organization',
@@ -119,6 +120,7 @@ export const LANDING_HERO_BACKGROUNDS: readonly string[] = [
   lnkLeadershipAssembly,
 ] as const
 
+/** Section links scroll the one-page home; a link without `sectionId` is its own page. */
 export const LANDING_NAV_LINKS: readonly { label: string; to: string; sectionId: string }[] = [
   { label: 'Home', to: HOME_PATH, sectionId: LANDING_SECTION_IDS.home },
   {
@@ -135,6 +137,11 @@ export const LANDING_NAV_LINKS: readonly { label: string; to: string; sectionId:
     label: 'Highlights',
     to: landingSectionPath(LANDING_SECTION_IDS.highlights),
     sectionId: LANDING_SECTION_IDS.highlights,
+  },
+  {
+    label: 'Happening Now',
+    to: landingSectionPath(LANDING_SECTION_IDS.happeningNow),
+    sectionId: LANDING_SECTION_IDS.happeningNow,
   },
 ] as const
 

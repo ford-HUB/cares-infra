@@ -118,6 +118,8 @@
   --animate-landing-shimmer: landing-shimmer 800ms ease-out both;
   --animate-landing-line-grow: landing-line-grow 600ms ease-out backwards;
   --animate-landing-glass-sweep: landing-shimmer 900ms ease-out both;
+  /* The same sweep, looping while an event photo loads (EventPhoto). */
+  --animate-landing-glass-loading: landing-shimmer 1400ms ease-in-out infinite;
 
   @keyframes landing-mask-rise {
     from { transform: translateY(105%); }

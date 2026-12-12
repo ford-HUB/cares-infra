@@ -28,6 +28,7 @@ import {
   MobileUserRequestListResponseSchema,
   MobileUserRequestResponseSchema,
 } from '../validators/user-requests-mobile-validator';
+import { UTF8_FILE_NAMES } from 'src/shared/constants/uploads';
 
 /** Routes under `me/` to avoid clashing with the site controller. */
 @Controller('v1/user-requests')
@@ -64,7 +65,9 @@ export class UserRequestsMobileController {
   @Post('me/event-join')
   @ResponseMessage('Your application is pending approval')
   @ZSerialize(MobileUserRequestResponseSchema)
-  @UseInterceptors(FileFieldsInterceptor([{ name: 'proof', maxCount: 1 }]))
+  @UseInterceptors(
+    FileFieldsInterceptor([{ name: 'proof', maxCount: 1 }], UTF8_FILE_NAMES),
+  )
   async requestEventJoin(
     @ZBody(CreateEventJoinRequestSchema) body: CreateEventJoinRequestDto,
     @ZQuery(EventJoinRoleQuerySchema) query: EventJoinRoleQueryDto,

@@ -77,6 +77,7 @@ import {
   FileFieldsInterceptor,
   FileInterceptor,
 } from '@nestjs/platform-express';
+import { UTF8_FILE_NAMES } from 'src/shared/constants/uploads';
 
 @Controller('v1/auth')
 export class AuthMobileController {
@@ -130,10 +131,13 @@ export class AuthMobileController {
   @ResponseMessage('ID uploaded')
   @ZSerialize(UploadIdResponseSchema)
   @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'front', maxCount: 1 },
-      { name: 'back', maxCount: 1 },
-    ]),
+    FileFieldsInterceptor(
+      [
+        { name: 'front', maxCount: 1 },
+        { name: 'back', maxCount: 1 },
+      ],
+      UTF8_FILE_NAMES,
+    ),
   )
   async uploadID(
     @UploadedFiles()
@@ -163,7 +167,10 @@ export class AuthMobileController {
         { name: 'front', maxCount: 1 },
         { name: 'back', maxCount: 1 },
       ],
-      { limits: { fileSize: REGISTRATION_DOCUMENT_MAX_BYTES } },
+      {
+        ...UTF8_FILE_NAMES,
+        limits: { fileSize: REGISTRATION_DOCUMENT_MAX_BYTES },
+      },
     ),
   )
   async uploadAlumniID(
@@ -196,7 +203,10 @@ export class AuthMobileController {
         { name: 'front', maxCount: 1 },
         { name: 'back', maxCount: 1 },
       ],
-      { limits: { fileSize: REGISTRATION_DOCUMENT_MAX_BYTES } },
+      {
+        ...UTF8_FILE_NAMES,
+        limits: { fileSize: REGISTRATION_DOCUMENT_MAX_BYTES },
+      },
     ),
   )
   async uploadPartnerBarangayID(
@@ -227,7 +237,10 @@ export class AuthMobileController {
         { name: 'front', maxCount: 1 },
         { name: 'back', maxCount: 1 },
       ],
-      { limits: { fileSize: REGISTRATION_DOCUMENT_MAX_BYTES } },
+      {
+        ...UTF8_FILE_NAMES,
+        limits: { fileSize: REGISTRATION_DOCUMENT_MAX_BYTES },
+      },
     ),
   )
   async uploadManualID(
@@ -264,7 +277,7 @@ export class AuthMobileController {
   @Public()
   @ResponseMessage('Face verification complete')
   @ZSerialize(VerifyFaceResponseSchema)
-  @UseInterceptors(FileInterceptor('selfie'))
+  @UseInterceptors(FileInterceptor('selfie', UTF8_FILE_NAMES))
   async verifyFace(
     @Body('registrationId') registrationId: string,
     @UploadedFile() selfie: Express.Multer.File,
@@ -293,6 +306,7 @@ export class AuthMobileController {
   @ZSerialize(RegistrationDocumentResponseSchema)
   @UseInterceptors(
     FileInterceptor('document', {
+      ...UTF8_FILE_NAMES,
       limits: { fileSize: REGISTRATION_DOCUMENT_MAX_BYTES },
     }),
   )

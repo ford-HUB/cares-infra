@@ -16,6 +16,39 @@ const FOCUS_RING =
 
 const NAV_SECTION_IDS = LANDING_NAV_LINKS.map((link) => link.sectionId)
 
+const VISITOR_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown'] as const
+
+/**
+ * Photos above a section load while the page smooth-scrolls to it and push it
+ * down, so a long jump (e.g. to Happening Now, the last section) stops short.
+ * When the scroll ends, re-aim at the section (twice at most). Stops if the
+ * visitor scrolls themselves, and after a few seconds so a click that never
+ * scrolls leaves nothing behind.
+ */
+function realignWhenScrollEnds(sectionId: string, attempts = 2) {
+  const controller = new AbortController()
+  const { signal } = controller
+  const stop = () => controller.abort()
+  const timer = window.setTimeout(stop, 4000)
+  signal.addEventListener('abort', () => window.clearTimeout(timer))
+  for (const event of VISITOR_SCROLL_EVENTS) {
+    window.addEventListener(event, stop, { passive: true, signal })
+  }
+  window.addEventListener(
+    'scrollend',
+    () => {
+      stop()
+      const target = document.getElementById(sectionId)
+      if (!target) return
+      const offset = parseFloat(getComputedStyle(target).scrollMarginTop) || 0
+      if (Math.abs(target.getBoundingClientRect().top - offset) <= 2) return
+      target.scrollIntoView({ behavior: 'smooth' })
+      if (attempts > 1) realignWhenScrollEnds(sectionId, attempts - 1)
+    },
+    { once: true, signal },
+  )
+}
+
 function navLinkClass(isActive: boolean) {
   return cn(
     'group relative shrink-0 rounded-lg px-3 py-1.5 text-[13px] transition-colors',
@@ -48,6 +81,7 @@ function NavLinks({ activeSectionId }: { activeSectionId: string }) {
         to={link.to}
         aria-current={isActive ? 'location' : undefined}
         className={navLinkClass(isActive)}
+        onClick={() => realignWhenScrollEnds(link.sectionId)}
       >
         {link.label}
         <NavUnderline active={isActive} />

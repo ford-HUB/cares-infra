@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { LANDING_CONTAINER } from '../../constants/landing-bulletin'
 import { LandingBannerTitle } from './ui/landing-banner-title'
 
@@ -14,6 +15,9 @@ interface LandingPageHeaderProps {
   }
   /** Colour of the section beneath, so the bottom hill blends into it. */
   waveFill?: 'sage' | 'white' | 'mint'
+  headingLevel?: 'h1' | 'h2'
+  /** Shown under the title, inside the band (e.g. a notice). */
+  children?: ReactNode
 }
 
 const PHOTO =
@@ -25,6 +29,8 @@ export function LandingPageHeader({
   description,
   photos,
   waveFill = 'sage',
+  headingLevel,
+  children,
 }: LandingPageHeaderProps) {
   return (
     <section className="relative overflow-hidden bg-[var(--cares-primary)] text-white">
@@ -81,7 +87,13 @@ export function LandingPageHeader({
       <div
         className={`${LANDING_CONTAINER} relative pt-14 text-center sm:pt-16 ${photos ? 'pb-20 sm:pb-24' : 'pb-14 sm:pb-16'}`}
       >
-        <LandingBannerTitle title={title} accent={accent} description={description} />
+        <LandingBannerTitle
+          title={title}
+          accent={accent}
+          description={description}
+          headingLevel={headingLevel}
+        />
+        {children}
       </div>
     </section>
   )
