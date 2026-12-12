@@ -1,4 +1,5 @@
 import { Download, FileText, ImageOff, Loader2, X } from 'lucide-react'
+import { useEffect, useId, useRef } from 'react'
 import { PDF_PREVIEW_OPEN_PARAMS } from '../../../constants/pdf-preview'
 import { useAuthenticatedImage } from '../../../hooks/use-authenticated-image'
 import type { UserRequestAttachment } from '../../../types/user-request'
@@ -21,6 +22,29 @@ export function RequestAttachmentPreview({
   // Untyped files are the ID and selfie captures, always images.
   const isImage = !contentType || contentType.startsWith('image/')
   const downloadName = attachment.fileName ?? attachment.label
+  const titleId = useId()
+  const closeRef = useRef<HTMLButtonElement>(null)
+  // Callers pass a fresh arrow each render; read it through a ref so the
+  // open/close effect below runs once and never steals focus mid-dialog.
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  // A modal dialog like the report preview: focus moves in on open and back to
+  // whatever opened it on close, and Esc closes it.
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    closeRef.current?.focus()
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCloseRef.current()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      opener?.focus()
+    }
+  }, [])
 
   return (
     <div
@@ -28,12 +52,17 @@ export function RequestAttachmentPreview({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-lg"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 border-b border-gray-200 px-5 py-3">
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-gray-900">{attachment.label}</h3>
+            <h3 id={titleId} className="text-sm font-semibold text-gray-900">
+              {attachment.label}
+            </h3>
             {attachment.fileName && (
               <p className="truncate text-xs text-gray-500">{attachment.fileName}</p>
             )}
@@ -50,10 +79,11 @@ export function RequestAttachmentPreview({
               </a>
             )}
             <button
+              ref={closeRef}
               type="button"
               onClick={onClose}
               aria-label="Close preview"
-              className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus-visible:ring-2 focus-visible:ring-[var(--cares-primary)] focus-visible:outline-none"
             >
               <X className="h-5 w-5" />
             </button>
