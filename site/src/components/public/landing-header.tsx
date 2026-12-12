@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { useActiveSection } from '../../hooks/use-active-section'
 import { useScrolledPast } from '../../hooks/use-scrolled-past'
@@ -14,7 +14,10 @@ import {
 const FOCUS_RING =
   'focus-visible:ring-2 focus-visible:ring-[var(--cares-primary)] focus-visible:outline-none'
 
-const NAV_SECTION_IDS = LANDING_NAV_LINKS.map((link) => link.sectionId)
+const NAV_SECTION_IDS = LANDING_NAV_LINKS.flatMap((link) => (link.sectionId ? [link.sectionId] : []))
+
+/** Links that are pages of their own, matched on the path rather than the scroll position. */
+const NAV_PAGE_PATHS = LANDING_NAV_LINKS.flatMap((link) => (link.sectionId ? [] : [link.to]))
 
 function navLinkClass(isActive: boolean) {
   return cn(
@@ -39,14 +42,20 @@ function NavUnderline({ active }: { active: boolean }) {
 }
 
 function NavLinks({ activeSectionId }: { activeSectionId: string }) {
+  const { pathname } = useLocation()
+  const onNavPage = NAV_PAGE_PATHS.includes(pathname)
+
   return LANDING_NAV_LINKS.map((link) => {
-    const isActive = link.sectionId === activeSectionId
+    // On a page link's own page no section is lit; elsewhere the scroll position decides.
+    const isActive = link.sectionId
+      ? !onNavPage && link.sectionId === activeSectionId
+      : pathname === link.to
 
     return (
       <Link
         key={link.to}
         to={link.to}
-        aria-current={isActive ? 'location' : undefined}
+        aria-current={isActive ? (link.sectionId ? 'location' : 'page') : undefined}
         className={navLinkClass(isActive)}
       >
         {link.label}

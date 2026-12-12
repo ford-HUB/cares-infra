@@ -3,6 +3,8 @@ export const ABOUT_PATH = '/about'
 export const PROGRAMS_PATH = '/programs'
 export const PROGRAM_BULLETIN_PAGE_PATH = '/programs/bulletin/:page'
 export const HIGHLIGHTS_PATH = '/highlights'
+/** Public page of today's ongoing and upcoming events, with the app download. */
+export const HAPPENING_NOW_PATH = '/happening-now'
 export const LOGIN_PATH = '/login'
 export const REQUEST_ACCESS_PATH = '/request-access'
 /** Linked from the registration-submitted email. */

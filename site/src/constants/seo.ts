@@ -2,6 +2,7 @@ import {
   ABOUT_PATH,
   ADMIN_BASE_PATH,
   DATA_DELETION_PATH,
+  HAPPENING_NOW_PATH,
   HIGHLIGHTS_PATH,
   HOME_PATH,
   LOGIN_PATH,
@@ -11,6 +12,7 @@ import {
   REQUEST_ACCESS_PATH,
   TERMS_OF_SERVICE_PATH,
 } from './routes'
+import { HAPPENING_NOW_USES_SAMPLE_DATA } from './happening-now'
 
 /** Canonical origin; keep in sync with index.html, public/robots.txt and public/sitemap.xml. */
 export const SITE_URL = 'https://cares-online.com'
@@ -66,6 +68,14 @@ const PUBLIC_SEO: Record<string, RouteSeo> = {
       'The terms for using the UCLM CARES website, staff portal and mobile app as a volunteer, donor, beneficiary or staff member.',
     canonicalPath: TERMS_OF_SERVICE_PATH,
     index: true,
+  },
+  [HAPPENING_NOW_PATH]: {
+    title: `Happening Now | ${SITE_NAME}`,
+    description:
+      'UCLM CARES outreach events running today and coming up next. Download the CARES app to volunteer.',
+    canonicalPath: HAPPENING_NOW_PATH,
+    // Not indexed while the page shows sample events.
+    index: !HAPPENING_NOW_USES_SAMPLE_DATA,
   },
   [DATA_DELETION_PATH]: {
     title: `Data Deletion | ${SITE_NAME}`,

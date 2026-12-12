@@ -8,6 +8,7 @@ import {
     CERTIFICATE_VERIFY_CODE_PATH,
     CERTIFICATE_VERIFY_PATH,
     DATA_DELETION_PATH,
+    HAPPENING_NOW_PATH,
     HIGHLIGHTS_PATH,
     HOME_PATH,
     PROGRAM_BULLETIN_PAGE_PATH,
@@ -18,6 +19,7 @@ import {
 } from "../constants/routes";
 import CertificateVerificationPage from "../pages/public/certificate-verification-page";
 import DataDeletionPage from "../pages/public/data-deletion-page";
+import HappeningNowPage from "../pages/public/happening-now-page";
 import Home from "../pages/public/Home";
 import PrivacyPolicyPage from "../pages/public/privacy-policy-page";
 import ProgramBulletinPage from "../pages/public/program-bulletin-page";
@@ -48,6 +50,7 @@ export const publicRoutes: RouteObject[] = [
                     { path: PRIVACY_POLICY_PATH, element: <PrivacyPolicyPage /> },
                     { path: TERMS_OF_SERVICE_PATH, element: <TermsOfServicePage /> },
                     { path: DATA_DELETION_PATH, element: <DataDeletionPage /> },
+                    { path: HAPPENING_NOW_PATH, element: <HappeningNowPage /> },
                 ],
             },
         ],
