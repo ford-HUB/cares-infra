@@ -1,4 +1,5 @@
 import { Download, FileText, ImageOff, Loader2, X } from 'lucide-react'
+import { PDF_PREVIEW_OPEN_PARAMS } from '../../../constants/pdf-preview'
 import { useAuthenticatedImage } from '../../../hooks/use-authenticated-image'
 import type { UserRequestAttachment } from '../../../types/user-request'
 
@@ -68,8 +69,10 @@ export function RequestAttachmentPreview({
             </div>
           )}
           {objectUrl && isPdf && (
+            // Keyed so a new file reopens with the side panel closed and fitted to the width.
             <iframe
-              src={objectUrl}
+              key={objectUrl}
+              src={`${objectUrl}${PDF_PREVIEW_OPEN_PARAMS}`}
               title={attachment.label}
               className="h-[75vh] w-full rounded-lg bg-white"
             />

@@ -4,9 +4,9 @@ import { cn } from '@/lib/utils'
 import { formatFileSize } from '../../../constants/formatting'
 import {
   DOCUMENT_KIND_LABELS,
-  PDF_PREVIEW_OPEN_PARAMS,
   PREVIEWABLE_DOCUMENT_KINDS,
 } from '../../../constants/monthly-report'
+import { PDF_PREVIEW_OPEN_PARAMS } from '../../../constants/pdf-preview'
 import { loadReportDocument } from '../../../services/shared/report-document-cache'
 import type { MonthlyReport, ReportDocument } from '../../../types/monthly-report'
 import { DocumentKindIcon } from './document-kind-icon'
