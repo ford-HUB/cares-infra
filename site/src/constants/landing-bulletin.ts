@@ -4,7 +4,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import { HAPPENING_NOW_PATH, HOME_PATH } from './routes'
+import { HOME_PATH } from './routes'
 import alsCulmination from '../assets/landing_page/photos/als-culmination.jpg'
 import alsFunRun from '../assets/landing_page/photos/als-fun-run.jpg'
 import cteCleanUpDrive from '../assets/landing_page/photos/cte-clean-up-drive.jpg'
@@ -54,6 +54,7 @@ export const LANDING_SECTION_IDS = {
   about: 'about',
   programs: 'programs',
   highlights: 'highlights',
+  happeningNow: 'happening-now',
   homeStats: 'at-a-glance',
   objectives: 'objectives',
   organization: 'organization',
@@ -120,7 +121,7 @@ export const LANDING_HERO_BACKGROUNDS: readonly string[] = [
 ] as const
 
 /** Section links scroll the one-page home; a link without `sectionId` is its own page. */
-export const LANDING_NAV_LINKS: readonly { label: string; to: string; sectionId?: string }[] = [
+export const LANDING_NAV_LINKS: readonly { label: string; to: string; sectionId: string }[] = [
   { label: 'Home', to: HOME_PATH, sectionId: LANDING_SECTION_IDS.home },
   {
     label: 'About',
@@ -137,7 +138,11 @@ export const LANDING_NAV_LINKS: readonly { label: string; to: string; sectionId?
     to: landingSectionPath(LANDING_SECTION_IDS.highlights),
     sectionId: LANDING_SECTION_IDS.highlights,
   },
-  { label: 'Happening Now', to: HAPPENING_NOW_PATH },
+  {
+    label: 'Happening Now',
+    to: landingSectionPath(LANDING_SECTION_IDS.happeningNow),
+    sectionId: LANDING_SECTION_IDS.happeningNow,
+  },
 ] as const
 
 export const LANDING_BULLETIN = {

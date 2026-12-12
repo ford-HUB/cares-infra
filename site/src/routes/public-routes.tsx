@@ -19,7 +19,6 @@ import {
 } from "../constants/routes";
 import CertificateVerificationPage from "../pages/public/certificate-verification-page";
 import DataDeletionPage from "../pages/public/data-deletion-page";
-import HappeningNowPage from "../pages/public/happening-now-page";
 import Home from "../pages/public/Home";
 import PrivacyPolicyPage from "../pages/public/privacy-policy-page";
 import ProgramBulletinPage from "../pages/public/program-bulletin-page";
@@ -39,6 +38,7 @@ export const publicRoutes: RouteObject[] = [
             { path: ABOUT_PATH, element: <LandingSectionRedirect sectionId={LANDING_SECTION_IDS.about} /> },
             { path: PROGRAMS_PATH, element: <LandingSectionRedirect sectionId={LANDING_SECTION_IDS.programs} /> },
             { path: HIGHLIGHTS_PATH, element: <LandingSectionRedirect sectionId={LANDING_SECTION_IDS.highlights} /> },
+            { path: HAPPENING_NOW_PATH, element: <LandingSectionRedirect sectionId={LANDING_SECTION_IDS.happeningNow} /> },
             {
                 element: <LandingLayout />,
                 children: [
@@ -50,7 +50,6 @@ export const publicRoutes: RouteObject[] = [
                     { path: PRIVACY_POLICY_PATH, element: <PrivacyPolicyPage /> },
                     { path: TERMS_OF_SERVICE_PATH, element: <TermsOfServicePage /> },
                     { path: DATA_DELETION_PATH, element: <DataDeletionPage /> },
-                    { path: HAPPENING_NOW_PATH, element: <HappeningNowPage /> },
                 ],
             },
         ],

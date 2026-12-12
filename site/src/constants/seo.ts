@@ -46,6 +46,7 @@ const PUBLIC_SEO: Record<string, RouteSeo> = {
   [ABOUT_PATH]: HOME_SEO,
   [PROGRAMS_PATH]: HOME_SEO,
   [HIGHLIGHTS_PATH]: HOME_SEO,
+  [HAPPENING_NOW_PATH]: HOME_SEO,
   [LOGIN_PATH]: { ...HOME_SEO, title: `Sign in | ${SITE_NAME}`, index: false },
   [REQUEST_ACCESS_PATH]: { ...HOME_SEO, title: `Request access | ${SITE_NAME}`, index: false },
   [REGISTRATION_STATUS_PATH]: {
@@ -66,13 +67,6 @@ const PUBLIC_SEO: Record<string, RouteSeo> = {
     description:
       'The terms for using the UCLM CARES website, staff portal and mobile app as a volunteer, donor, beneficiary or staff member.',
     canonicalPath: TERMS_OF_SERVICE_PATH,
-    index: true,
-  },
-  [HAPPENING_NOW_PATH]: {
-    title: `Happening Now | ${SITE_NAME}`,
-    description:
-      'UCLM CARES outreach events running today and coming up next. Download the CARES app to volunteer.',
-    canonicalPath: HAPPENING_NOW_PATH,
     index: true,
   },
   [DATA_DELETION_PATH]: {

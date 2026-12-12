@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { useActiveSection } from '../../hooks/use-active-section'
 import { useScrolledPast } from '../../hooks/use-scrolled-past'
@@ -14,10 +14,40 @@ import {
 const FOCUS_RING =
   'focus-visible:ring-2 focus-visible:ring-[var(--cares-primary)] focus-visible:outline-none'
 
-const NAV_SECTION_IDS = LANDING_NAV_LINKS.flatMap((link) => (link.sectionId ? [link.sectionId] : []))
+const NAV_SECTION_IDS = LANDING_NAV_LINKS.map((link) => link.sectionId)
 
-/** Links that are pages of their own, matched on the path rather than the scroll position. */
-const NAV_PAGE_PATHS = LANDING_NAV_LINKS.flatMap((link) => (link.sectionId ? [] : [link.to]))
+const VISITOR_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown'] as const
+
+/**
+ * Photos above a section load while the page smooth-scrolls to it and push it
+ * down, so a long jump (e.g. to Happening Now, the last section) stops short.
+ * When the scroll ends, re-aim at the section (twice at most). Stops if the
+ * visitor scrolls themselves, and after a few seconds so a click that never
+ * scrolls leaves nothing behind.
+ */
+function realignWhenScrollEnds(sectionId: string, attempts = 2) {
+  const controller = new AbortController()
+  const { signal } = controller
+  const stop = () => controller.abort()
+  const timer = window.setTimeout(stop, 4000)
+  signal.addEventListener('abort', () => window.clearTimeout(timer))
+  for (const event of VISITOR_SCROLL_EVENTS) {
+    window.addEventListener(event, stop, { passive: true, signal })
+  }
+  window.addEventListener(
+    'scrollend',
+    () => {
+      stop()
+      const target = document.getElementById(sectionId)
+      if (!target) return
+      const offset = parseFloat(getComputedStyle(target).scrollMarginTop) || 0
+      if (Math.abs(target.getBoundingClientRect().top - offset) <= 2) return
+      target.scrollIntoView({ behavior: 'smooth' })
+      if (attempts > 1) realignWhenScrollEnds(sectionId, attempts - 1)
+    },
+    { once: true, signal },
+  )
+}
 
 function navLinkClass(isActive: boolean) {
   return cn(
@@ -42,21 +72,16 @@ function NavUnderline({ active }: { active: boolean }) {
 }
 
 function NavLinks({ activeSectionId }: { activeSectionId: string }) {
-  const { pathname } = useLocation()
-  const onNavPage = NAV_PAGE_PATHS.includes(pathname)
-
   return LANDING_NAV_LINKS.map((link) => {
-    // On a page link's own page no section is lit; elsewhere the scroll position decides.
-    const isActive = link.sectionId
-      ? !onNavPage && link.sectionId === activeSectionId
-      : pathname === link.to
+    const isActive = link.sectionId === activeSectionId
 
     return (
       <Link
         key={link.to}
         to={link.to}
-        aria-current={isActive ? (link.sectionId ? 'location' : 'page') : undefined}
+        aria-current={isActive ? 'location' : undefined}
         className={navLinkClass(isActive)}
+        onClick={() => realignWhenScrollEnds(link.sectionId)}
       >
         {link.label}
         <NavUnderline active={isActive} />
