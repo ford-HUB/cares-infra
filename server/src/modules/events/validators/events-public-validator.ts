@@ -3,6 +3,18 @@ import { z } from 'zod';
 /** The Happening Now page's longest summary; the full description stays in the app. */
 export const PUBLIC_EVENT_SUMMARY_MAX_LENGTH = 220;
 
+/**
+ * Per client IP, per minute, on the public (no sign-in) routes. Generous for a
+ * school network where many visitors share one IP; the page itself asks for the
+ * feed once per visit and every 5 minutes, and images are browser-cached.
+ */
+export const PUBLIC_RATE_LIMIT_WINDOW_MS = 60_000;
+export const PUBLIC_FEED_RATE_LIMIT = 120;
+export const PUBLIC_IMAGE_RATE_LIMIT = 600;
+
+/** The throttler these routes use; signed-in routes have none. */
+export const PUBLIC_THROTTLER = 'public';
+
 /** How many running events the public page lists at most. */
 export const PUBLIC_ONGOING_EVENT_LIMIT = 20;
 
