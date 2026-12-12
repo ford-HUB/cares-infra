@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { HAPPENING_NOW_REFRESH_MS } from '../constants/public-events'
+import {
+  HAPPENING_NOW_REFRESH_MS,
+  HAPPENING_NOW_UNAVAILABLE_MESSAGE,
+} from '../constants/public-events'
 import { fetchHappeningNow } from '../services/public-event-service'
 import type { HappeningNow } from '../types/happening-now'
 
@@ -36,7 +39,7 @@ export function useHappeningNow(enabled = true) {
             ? { events: response.data, error: null, loaded: true }
             : {
                 ...previous,
-                error: response.message ?? "Today's events could not be loaded",
+                error: response.message ?? HAPPENING_NOW_UNAVAILABLE_MESSAGE,
                 loaded: true,
               },
         )

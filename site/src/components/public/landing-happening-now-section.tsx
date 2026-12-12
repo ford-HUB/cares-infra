@@ -91,12 +91,13 @@ export function LandingHappeningNowSection() {
                   <h3
                     className={`${LANDING_CONDENSED} text-2xl font-semibold tracking-wide text-[var(--cares-heading)] uppercase`}
                   >
-                    No event is happening today
+                    Nothing lined up today
                   </h3>
-                  <p className="mx-auto mt-2 max-w-md text-[14px] text-[var(--cares-body)]">
+                  {/* The user's wording: "Nothing lined up today, but stay tuned for what's next". */}
+                  <p className="mx-auto mt-2 max-w-md text-[14px] text-balance text-[var(--cares-body)]">
                     {upcoming.length > 0
-                      ? 'Have a look at what\u2019s coming up below and save your spot in the CARES app.'
-                      : 'New events are posted in the CARES app. Check back soon.'}
+                      ? 'But stay tuned for what\u2019s next: see what\u2019s coming up below and save your spot in the CARES app.'
+                      : 'But stay tuned for what\u2019s next. New events are posted in the CARES app.'}
                   </p>
                 </section>
               )}

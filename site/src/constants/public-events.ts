@@ -12,5 +12,14 @@ export function publicEventImageUrl(eventId: number): string {
 /** Shown for an event that has no photo of its own. */
 export const PUBLIC_EVENT_FALLBACK_PHOTO = caresBannerVdrc
 
+/**
+ * The only failure text visitors see. Server messages and API paths never
+ * reach the page (they mean nothing to a visitor and expose internals).
+ */
+export const HAPPENING_NOW_UNAVAILABLE_MESSAGE = 'Please try again in a few minutes.'
+
+/** A server that accepts the request but never answers would leave the skeleton up forever. */
+export const HAPPENING_NOW_TIMEOUT_MS = 12_000
+
 /** Events start and end through the day, so an open page refreshes this often. */
 export const HAPPENING_NOW_REFRESH_MS = 5 * 60_000
