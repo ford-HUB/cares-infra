@@ -25,6 +25,7 @@ import {
   SyncCoordinatesFieldsSchema,
   SyncCoordinatesResponseSchema,
 } from '../validators/event-attendance-mobile-validator';
+import { UTF8_FILE_NAMES } from 'src/shared/constants/uploads';
 
 /** JSON reading per second online, or one CSV per event for offline buffers. */
 @Controller('v1/attendance/geofence/mobile')
@@ -49,7 +50,7 @@ export class EventAttendanceMobileController {
   @HttpCode(200)
   @ResponseMessage('Coordinates synced')
   @ZSerialize(SyncCoordinatesResponseSchema)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', UTF8_FILE_NAMES))
   async recordSync(
     @CurrentUser() user: JwtPayload,
     @ZBody(SyncCoordinatesFieldsSchema) fields: SyncCoordinatesFieldsDto,

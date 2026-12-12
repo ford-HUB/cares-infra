@@ -31,6 +31,7 @@ import {
   SubmitEvaluationResponseSchema,
   SubmitEvaluationSchema,
 } from '../validators/evaluation-mobile-validator';
+import { UTF8_FILE_NAMES } from 'src/shared/constants/uploads';
 
 @Controller('v1/evaluation')
 @Roles(...MOBILE_SIGN_IN_ROLE_TYPES)
@@ -65,6 +66,7 @@ export class EvaluationMobileController {
   @ZSerialize(SubmitEvaluationResponseSchema)
   @UseInterceptors(
     AnyFilesInterceptor({
+      ...UTF8_FILE_NAMES,
       limits: {
         fileSize: EVALUATION_IMAGE_MAX_BYTES,
         files: EVALUATION_IMAGE_MAX_FILES * 10,
