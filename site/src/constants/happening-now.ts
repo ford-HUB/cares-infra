@@ -2,6 +2,8 @@ import dayjs from 'dayjs'
 import alsFunRun from '../assets/landing_page/photos/als-fun-run.jpg'
 import basicEdTutorial from '../assets/landing_page/photos/basic-ed-tutorial.jpg'
 import computerLiteracy from '../assets/landing_page/photos/computer-literacy.jpg'
+import bogoReliefTeam from '../assets/landing_page/photos/bogo-relief-team.jpg'
+import caresMembers from '../assets/landing_page/photos/cares-members.jpg'
 import cteCleanUpDrive from '../assets/landing_page/photos/cte-clean-up-drive.jpg'
 import loocReads from '../assets/landing_page/photos/looc-reads.jpg'
 import mangrovePlanting from '../assets/landing_page/photos/mangrove-planting.jpg'
@@ -9,7 +11,19 @@ import waterReliefDistribution from '../assets/landing_page/photos/water-relief-
 import lnkLeadershipAssembly from '../assets/landing_page/photos/lnk-leadership-assembly.jpg'
 import type { PublicEvent } from '../types/happening-now'
 
-export const HAPPENING_NOW_LABEL = 'Happening Now'
+/** The page banner, styled like the home page's Achievements banner (LandingPageHeader). */
+export const HAPPENING_NOW_HEADER = {
+  title: 'Happening',
+  accent: 'Now',
+  description:
+    'Every CARES outreach running across Mandaue and Lapu-Lapu, and the ones coming up next.',
+  photos: {
+    left: caresMembers,
+    right: bogoReliefTeam,
+    leftPosition: '50% 30%',
+  },
+  waveFill: 'sage',
+} as const
 
 /** The CARES Android app. Pinned to the release the user gave; update it with each new APK. */
 export const CARES_APP_VERSION = '1.0.19'

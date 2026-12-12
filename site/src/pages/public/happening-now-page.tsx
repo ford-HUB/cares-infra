@@ -1,11 +1,12 @@
 import dayjs from 'dayjs'
-import { CalendarDays, Info } from 'lucide-react'
+import { Info } from 'lucide-react'
 import { DownloadAppButton } from '../../components/public/happening-now/download-app-button'
+import { LandingPageHeader } from '../../components/public/landing-page-header'
 import { MainEventCard } from '../../components/public/happening-now/main-event-card'
 import { OngoingEventRow } from '../../components/public/happening-now/ongoing-event-row'
 import { UpcomingEventTile } from '../../components/public/happening-now/upcoming-event-tile'
 import {
-  HAPPENING_NOW_LABEL,
+  HAPPENING_NOW_HEADER,
   HAPPENING_NOW_USES_SAMPLE_DATA,
   SAMPLE_ONGOING_EVENTS,
   SAMPLE_UPCOMING_EVENTS,
@@ -22,42 +23,24 @@ export default function HappeningNowPage() {
   const upcoming = SAMPLE_UPCOMING_EVENTS
 
   return (
-    <main className="flex-1">
-      <section className="relative overflow-hidden bg-[var(--cares-about-poster)] text-white">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-40 -right-32 h-96 w-96 rounded-full bg-[var(--cares-primary-hover)] opacity-40 blur-3xl"
-        />
-        <div
-          className={`${LANDING_CONTAINER} relative flex flex-col gap-8 pt-12 pb-40 sm:pt-16 lg:flex-row lg:items-end lg:justify-between`}
-        >
-          <div className="max-w-2xl space-y-4">
-            <p className="inline-flex items-center gap-2 text-[13px] font-medium text-[#f3e5bf]">
-              <CalendarDays aria-hidden className="h-4 w-4" />
-              Today · {dayjs().format('dddd, MMMM D, YYYY')}
-            </p>
-            <h1
-              className={`${LANDING_CONDENSED} text-5xl leading-none font-semibold tracking-wide uppercase sm:text-7xl`}
-            >
-              {HAPPENING_NOW_LABEL}
-            </h1>
-            <p className="max-w-xl text-[15px] leading-relaxed text-white/80">
-              Every CARES outreach running today across Mandaue and Lapu-Lapu, and the ones coming up
-              next. Get the CARES app to sign up, check in and track your service hours.
-            </p>
-          </div>
-          <DownloadAppButton />
-        </div>
-      </section>
-
-      <div className={`${LANDING_CONTAINER} relative -mt-28 space-y-14 pb-20`}>
+    // Sage ground, so the banner's curved bottom runs straight into the page.
+    <main className="flex-1 bg-[var(--cares-about-bg)]">
+      {/* Same banner as the home page's Achievements section: photos blended into the green, centred title. */}
+      <LandingPageHeader
+        {...HAPPENING_NOW_HEADER}
+        description={`Today, ${dayjs().format('dddd, MMMM D')}. ${HAPPENING_NOW_HEADER.description}`}
+        headingLevel="h1"
+      >
         {HAPPENING_NOW_USES_SAMPLE_DATA && (
-          <p className="relative z-10 mx-auto flex w-fit items-center gap-2 rounded-full bg-amber-50 px-3.5 py-1.5 text-[12px] font-medium text-amber-800 shadow-sm ring-1 ring-amber-200">
+          <p className="mx-auto mt-6 flex w-fit items-center gap-2 rounded-full bg-amber-50 px-3.5 py-1.5 text-[12px] font-medium text-amber-800 shadow-sm ring-1 ring-amber-200">
             <Info aria-hidden className="h-3.5 w-3.5" />
             Preview: these are sample events, not today&rsquo;s real schedule.
           </p>
         )}
+      </LandingPageHeader>
 
+      {/* Pulled up so the main card sits on the banner's curve, as before line 73: no empty band between them. */}
+      <div className={`${LANDING_CONTAINER} relative -mt-12 space-y-14 pb-20 sm:-mt-16`}>
         {mainEvent ? (
           <section aria-labelledby="happening-main" className="space-y-6">
             <h2 id="happening-main" className="sr-only">
@@ -81,7 +64,7 @@ export default function HappeningNowPage() {
             )}
           </section>
         ) : (
-          <section className="relative z-10 rounded-3xl bg-white px-6 py-14 text-center shadow-sm ring-1 ring-[var(--cares-border)]">
+          <section className="rounded-3xl bg-white px-6 py-14 text-center shadow-sm ring-1 ring-[var(--cares-border)]">
             <h2
               className={`${LANDING_CONDENSED} text-2xl font-semibold tracking-wide text-[var(--cares-heading)] uppercase`}
             >
