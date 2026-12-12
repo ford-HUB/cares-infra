@@ -1,16 +1,13 @@
 import { LANDING_CONDENSED } from '../../../constants/landing-bulletin'
 import type { PublicEvent } from '../../../types/happening-now'
 import { EventMeta, LiveBadge } from './event-meta'
+import { EventPhoto } from './event-photo'
 
 /** The headline event: a full-bleed photo with the details laid over its lower half. */
 export function MainEventCard({ event }: { event: PublicEvent }) {
   return (
     <article className="relative isolate overflow-hidden rounded-3xl bg-[var(--cares-about-poster)] shadow-[0_24px_60px_-24px_rgba(8,28,21,0.55)] ring-1 ring-white/15">
-      <img
-        src={event.photo}
-        alt=""
-        className="absolute inset-0 -z-10 h-full w-full object-cover"
-      />
+      <EventPhoto src={event.photo} className="absolute inset-0 -z-10" />
       <div
         aria-hidden
         className="absolute inset-0 -z-10 bg-gradient-to-t from-[var(--cares-about-poster)] via-[var(--cares-about-poster)]/70 to-transparent"

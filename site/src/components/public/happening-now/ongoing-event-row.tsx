@@ -1,6 +1,7 @@
 import { LANDING_CONDENSED } from '../../../constants/landing-bulletin'
 import type { PublicEvent } from '../../../types/happening-now'
 import { EventMeta, LiveBadge } from './event-meta'
+import { EventPhoto } from './event-photo'
 
 /** One of the other events running today, numbered like a running order. */
 export function OngoingEventRow({ event, order }: { event: PublicEvent; order: number }) {
@@ -13,11 +14,7 @@ export function OngoingEventRow({ event, order }: { event: PublicEvent; order: n
         >
           {String(order).padStart(2, '0')}
         </span>
-        <img
-          src={event.photo}
-          alt=""
-          className="h-20 w-28 shrink-0 rounded-xl object-cover sm:h-24 sm:w-36"
-        />
+        <EventPhoto src={event.photo} className="h-20 w-28 shrink-0 rounded-xl sm:h-24 sm:w-36" />
       </div>
 
       <div className="min-w-0 flex-1 space-y-1">

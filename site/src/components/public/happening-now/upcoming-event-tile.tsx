@@ -3,6 +3,7 @@ import { Users } from 'lucide-react'
 import { LANDING_CONDENSED } from '../../../constants/landing-bulletin'
 import { formatEventSlots, formatEventTime } from '../../../constants/happening-now'
 import type { PublicEvent } from '../../../types/happening-now'
+import { EventPhoto } from './event-photo'
 
 /**
  * A portrait photo tile with a date tab, for the "coming up" grid. The tab and
@@ -16,10 +17,10 @@ export function UpcomingEventTile({ event }: { event: PublicEvent }) {
   return (
     <article className="group relative isolate flex aspect-[3/4] flex-col justify-between gap-3 rounded-2xl bg-[var(--cares-about-poster)] text-white shadow-md ring-1 ring-black/5">
       <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden rounded-2xl">
-        <img
+        <EventPhoto
           src={event.photo}
-          alt=""
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:group-hover:scale-100"
+          className="h-full w-full"
+          imgClassName="transition-[opacity,transform] group-hover:scale-105 motion-reduce:group-hover:scale-100"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[var(--cares-about-poster)] via-[var(--cares-about-poster)]/55 to-transparent" />
       </div>
