@@ -103,6 +103,7 @@ export function AdminLoginForm({
                 id="admin-password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
+                placeholder='•••••••'
                 className={cn(INPUT_CLASS, 'pr-10')}
                 {...register('password')}
               />
