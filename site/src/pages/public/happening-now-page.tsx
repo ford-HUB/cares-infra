@@ -29,8 +29,8 @@ export default function HappeningNowPage() {
         headingLevel="h1"
       />
 
-      {/* Pulled up so the main card sits on the banner's curve, as before line 73: no empty band between them. */}
-      <div className={`${LANDING_CONTAINER} relative -mt-12 space-y-14 pb-20 sm:-mt-16`}>
+      {/* The banner finishes, curve and all, like the home banners; then a clear gap before the main card. */}
+      <div className={`${LANDING_CONTAINER} space-y-14 pt-6 pb-20 sm:pt-10`}>
         {loading ? (
           <HappeningNowSkeleton />
         ) : !events ? (

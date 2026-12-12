@@ -5,7 +5,7 @@ import { EventMeta, LiveBadge } from './event-meta'
 /** The headline event: a full-bleed photo with the details laid over its lower half. */
 export function MainEventCard({ event }: { event: PublicEvent }) {
   return (
-    <article className="relative isolate overflow-hidden rounded-3xl bg-[var(--cares-about-poster)] shadow-xl ring-1 ring-black/5">
+    <article className="relative isolate overflow-hidden rounded-3xl bg-[var(--cares-about-poster)] shadow-[0_24px_60px_-24px_rgba(8,28,21,0.55)] ring-1 ring-white/15">
       <img
         src={event.photo}
         alt=""
