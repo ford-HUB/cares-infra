@@ -12,6 +12,7 @@ import {
 } from '../../../infastructures/prisma/common/client';
 import { PrismaService } from '../../../infastructures/prisma/prisma-service';
 import { PersistEventDto } from '../dto/events-site-dto';
+import { eventAudienceWhere } from '../../../shared/utils/event-audience';
 
 /** Rolls back the register transaction when full. */
 class EventFullError extends Error {}
@@ -20,6 +21,34 @@ class EventFullError extends Error {}
 export function participationRoleLabel(role: EventParticipationRole): string {
   return role.charAt(0) + role.slice(1).toLowerCase();
 }
+
+/**
+ * What the public Happening Now page may list: not cancelled, and not a School
+ * event narrowed to one department (those are for that department only).
+ */
+const PUBLIC_EVENT_WHERE = {
+  status: { not: EventStatus.Cancelled },
+  AND: [eventAudienceWhere(null)],
+} satisfies Prisma.EventWhereInput;
+
+/** Poster details and counts only; nothing about any person. */
+const PUBLIC_EVENT_SELECT = {
+  event_id: true,
+  title: true,
+  description: true,
+  organizer_name: true,
+  department: true,
+  location: true,
+  event_started: true,
+  event_ended: true,
+  participants: true,
+  max_participants: true,
+  images: true,
+} satisfies Prisma.EventSelect;
+
+export type PublicEventRow = Prisma.EventGetPayload<{
+  select: typeof PUBLIC_EVENT_SELECT;
+}>;
 
 @Injectable()
 export class EventsRepository {
@@ -381,6 +410,40 @@ export class EventsRepository {
   async findById(id: number) {
     return this.prisma.event.findUnique({
       where: { event_id: id },
+    });
+  }
+
+  /** Running at `now` by the clock, so a status the scheduler hasn't moved yet still counts. */
+  async findPublicOngoing(now: Date, take: number): Promise<PublicEventRow[]> {
+    return this.prisma.event.findMany({
+      where: {
+        ...PUBLIC_EVENT_WHERE,
+        event_started: { lte: now },
+        event_ended: { gt: now },
+      },
+      select: PUBLIC_EVENT_SELECT,
+      orderBy: [{ participants: 'desc' }, { event_started: 'asc' }],
+      take,
+    });
+  }
+
+  async findPublicUpcoming(now: Date, take: number): Promise<PublicEventRow[]> {
+    return this.prisma.event.findMany({
+      where: { ...PUBLIC_EVENT_WHERE, event_started: { gt: now } },
+      select: PUBLIC_EVENT_SELECT,
+      orderBy: { event_started: 'asc' },
+      take,
+    });
+  }
+
+  /** An event the public page would list right now (ongoing or upcoming), else null. */
+  async findPublicListed(
+    id: number,
+    now: Date,
+  ): Promise<PublicEventRow | null> {
+    return this.prisma.event.findFirst({
+      where: { ...PUBLIC_EVENT_WHERE, event_id: id, event_ended: { gt: now } },
+      select: PUBLIC_EVENT_SELECT,
     });
   }
 

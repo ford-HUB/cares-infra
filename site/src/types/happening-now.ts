@@ -15,3 +15,11 @@ export interface PublicEvent {
   /** Null when the event takes anyone who comes. */
   slots: number | null
 }
+
+/** What the public Happening Now endpoint returns, mapped for the page. */
+export interface HappeningNow {
+  /** Running now, the biggest first: the first is the page's main card. */
+  ongoing: PublicEvent[]
+  /** Starting later, soonest first. */
+  upcoming: PublicEvent[]
+}
