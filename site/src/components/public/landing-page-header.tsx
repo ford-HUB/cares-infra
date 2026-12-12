@@ -16,6 +16,8 @@ interface LandingPageHeaderProps {
   /** Colour of the section beneath, so the bottom hill blends into it. */
   waveFill?: 'sage' | 'white' | 'mint'
   headingLevel?: 'h1' | 'h2'
+  /** The lime line under the title; see LandingBannerTitle. */
+  divider?: boolean
   /** Shown under the title, inside the band (e.g. a notice). */
   children?: ReactNode
 }
@@ -30,6 +32,7 @@ export function LandingPageHeader({
   photos,
   waveFill = 'sage',
   headingLevel,
+  divider,
   children,
 }: LandingPageHeaderProps) {
   return (
@@ -92,6 +95,7 @@ export function LandingPageHeader({
           accent={accent}
           description={description}
           headingLevel={headingLevel}
+          divider={divider}
         />
         {children}
       </div>

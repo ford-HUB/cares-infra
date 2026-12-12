@@ -15,7 +15,12 @@ export const HAPPENING_NOW_HEADER = {
     leftPosition: '50% 30%',
   },
   waveFill: 'sage',
+  // The user asked for no lime line under this banner's title (the home banners keep theirs).
+  divider: false,
 } as const
+
+/** Banner text after today's date when nothing is running or still to start today. */
+export const HAPPENING_NOW_QUIET_DESCRIPTION = 'No outreach is running today.'
 
 /** The CARES Android app. Pinned to the release the user gave; update it with each new APK. */
 export const CARES_APP_VERSION = '1.0.19'
