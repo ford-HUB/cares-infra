@@ -12,8 +12,6 @@ interface LandingBannerTitleProps {
   description: string
   /** `h1` when the banner opens a page of its own; home-page sections keep `h2`. */
   headingLevel?: 'h1' | 'h2'
-  /** The short lime line between title and text; on by default, as on the home banners. */
-  divider?: boolean
 }
 
 const delay = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` })
@@ -27,7 +25,6 @@ export function LandingBannerTitle({
   accent,
   description,
   headingLevel = 'h2',
-  divider = true,
 }: LandingBannerTitleProps) {
   const Heading = headingLevel
   const { ref, visible } = useReveal<HTMLDivElement>(0.4)
@@ -75,13 +72,6 @@ export function LandingBannerTitle({
           </>
         )}
       </Heading>
-      {divider && (
-        <span
-          aria-hidden
-          style={delay(accentAt + LANDING_MOTION.bannerLineAfterAccentMs)}
-          className={`mx-auto mt-5 block h-0.5 w-16 rounded-full bg-lime-400 ${play('motion-safe:animate-landing-line-grow', 'motion-safe:scale-x-0')}`}
-        />
-      )}
       <p
         style={delay(accentAt + LANDING_MOTION.bannerTextAfterAccentMs)}
         className={`${LANDING_DISPLAY} mx-auto mt-5 max-w-2xl text-[15px] leading-relaxed font-medium text-pretty text-white sm:text-base ${play('motion-safe:animate-landing-soft-rise')}`}

@@ -79,7 +79,6 @@ export const LANDING_MOTION = {
   letterStepMs: 50,
   bannerWordStepMs: 80,
   bannerAccentGapMs: 150,
-  bannerLineAfterAccentMs: 200,
   bannerTextAfterAccentMs: 350,
   bannerShimmerAfterAccentMs: 500,
   /** Must match the 900ms unroll in index.css. */
